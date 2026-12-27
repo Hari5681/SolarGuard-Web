@@ -51,10 +51,6 @@
       </div>
     </div>
   </main>
-  <script>
-    const saved = localStorage.getItem('sg_theme') || 'dark';
-    const resolved = saved === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : saved;
-    document.documentElement.setAttribute('data-theme', resolved);
-  </script>
+  <script src="/static/js/theme-init.js"></script>
 </body>
 </html>

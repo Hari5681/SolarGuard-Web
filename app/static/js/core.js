@@ -156,6 +156,12 @@ window.SG = (function () {
       sidebar?.classList.remove('open');
       scrim.classList.remove('open');
     });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 820) {
+        sidebar?.classList.remove('open');
+        scrim?.classList.remove('open');
+      }
+    });
 
     // Detail drawer close
     document.getElementById('drawer-close-btn')?.addEventListener('click', closeDrawer);

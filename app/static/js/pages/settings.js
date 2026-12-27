@@ -1,4 +1,24 @@
 document.addEventListener('DOMContentLoaded', async () => {
+  // Bind theme and motion controls without inline onclick (strict CSP compliance)
+  const curTheme = localStorage.getItem('sg_theme') || 'system';
+  document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.themeBtn === curTheme);
+    btn.addEventListener('click', () => {
+      SG.applyTheme(btn.dataset.themeBtn);
+      SG.toast(`Theme: ${btn.dataset.themeBtn}`, 'healthy');
+    });
+  });
+
+  const curMotion = localStorage.getItem('sg_motion') || 'full';
+  document.querySelectorAll('[data-motion-btn]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.motionBtn === curMotion);
+    btn.addEventListener('click', () => {
+      SG.applyMotion(btn.dataset.motionBtn);
+      document.querySelectorAll('[data-motion-btn]').forEach((b) => b.classList.toggle('active', b === btn));
+      SG.toast(`Animations: ${btn.dataset.motionBtn}`, 'healthy');
+    });
+  });
+
   const sel = document.getElementById('tz-select');
   if (sel) {
     sel.value = localStorage.getItem('sg_tz') || '';
@@ -7,6 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       SG.toast('Timezone updated', 'healthy');
     });
   }
+
   const res = await SG.api('/web-api/health');
   const el = document.getElementById('set-health');
   if (el) {
