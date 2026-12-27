@@ -1,4 +1,13 @@
 document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('test-cmd-block-btn')?.addEventListener('click', async () => {
+    const res = await SG.api('/web-api/command', { method: 'POST', json: { action: 'move_test' } });
+    if (res.status === 403) {
+      SG.toast(`Denied safely (HTTP 403): ${res.data.reason || 'HARDWARE_ACTUATION_DISABLED'}`, 'healthy');
+    } else {
+      SG.toast(`Unexpected status ${res.status}`, 'critical');
+    }
+  });
+
   // Bind theme and motion controls without inline onclick (strict CSP compliance)
   const curTheme = localStorage.getItem('sg_theme') || 'system';
   document.querySelectorAll('[data-theme-btn]').forEach((btn) => {

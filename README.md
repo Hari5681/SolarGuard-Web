@@ -29,3 +29,17 @@ Minimal glassmorphism operations console for **SolarGuard AI**, built as a thin,
 - Evidence image uploads return `503 IMAGE_DECODER_UNAVAILABLE` if Pillow/OpenCV is not installed in the backend environment.
 - Localhost-only prototype; TLS reverse proxy required before LAN/mobile exposure.
 - Never commit `.env`, passwords, tokens, databases, or private images.
+
+## Local design preview
+
+Keep SolarGuard-Web and SolarGuard-Backend as sibling checkouts. With the web dependencies installed, run `.venv\Scripts\python.exe preview.py` in SolarGuard-Web. Open http://127.0.0.1:5001. This loopback-only, direct-access preview uses an isolated temporary database and starts a gradual dust simulation with seed 11. Closing the preview discards its data. Use run.py for a configured backend.
+
+The overview shows sample windows, the selected source and last receipt time. Robot targets never establish location. The dock marker requires current contact and a docked state. Recorded robot activity and verified job results are separate. Manual image review requires an explicit observation and image quality.
+
+## Local verification
+
+- Six unittest cases passed against the sibling backend, including named login, roles, CSRF, CSV/PDF output, simulation isolation and blocked actuation.
+- Chrome screenshots covered all seven routes in light and dark at 1440 px and light at 390 px. No document-level horizontal overflow was measured. Tables scroll within their containers.
+- The full 21-view pass returned navigation loadEventEnd values from 98 to 282 ms. One authenticated status request took 903 ms. Navigation timings exclude later telemetry rendering. These are local observations, not performance guarantees.
+- Checked metric and sample selection, P02 navigation and switching to the empty device source. On a fresh step-by-step run the API returned running, paused, running, stopped and reset in response to step, pause, resume, stop and reset. Resume changes the run state. Use Step to advance the backend clock.
+- No physical hardware, trained-model inference, end-to-end image review, backup restoration or manual cleaning dispatch was tested. The sample run recorded robot activity without paired workflow job readings. The comparison stays hidden in this case.

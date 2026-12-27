@@ -10,14 +10,8 @@
   <!-- Tab 1: Inspection & Evidence -->
   <div class="tab-panel active" data-tab-panel="inspection">
     <div class="status-banner" id="ai-model-banner">
-      <span><strong>NO_TRAINED_VISION_MODEL_INSTALLED</strong> — Inference safely abstains until a verified model trained on labeled data is installed.</span>
-    </div>
-    <section class="section">
-      <div class="grid-2">
-        <div>
-          <div class="section-header">
-            <div><h2 class="section-title">Camera evidence upload</h2><p class="section-subtitle">PNG/JPEG binary decode, pixel cap &amp; SHA-256 verification</p></div>
-          </div>
+      Checking model registry…
+      </div>
           <form id="evidence-upload-form" style="display:flex;flex-direction:column;gap:14px">
             <div class="grid-2" style="gap:12px">
               <div class="field">
@@ -134,6 +128,23 @@
     </section>
   </div>
 </div>
+<dialog id="review">
+  <form id="review-form">
+    <h2>Review evidence</h2>
+    <img id="review-photo" alt="Inspection image">
+    <label>Observation<select required class="select" name="observation">
+      <option value="">Choose a label</option>
+      {% for value in ['visible_soiling','visible_debris','shade','obstruction','visible_damage','apparently_clean','unknown'] %}
+        <option value="{{ value }}">{{ value | replace('_',' ') | capitalize }}</option>
+      {% endfor %}
+    </select></label>
+    <label>Image quality<select required class="select" name="quality">
+      <option value="">Choose quality</option>
+      {% for value in ['valid','invalid','stale','unknown'] %}<option value="{{ value }}">{{ value | capitalize }}</option>{% endfor %}
+    </select></label>
+    <div class="row-actions"><button class="btn" type="button" id="cancel-review">Cancel</button><button class="btn btn-primary" id="save-review" disabled>Save review</button></div>
+  </form>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/pages/ai.js"></script>

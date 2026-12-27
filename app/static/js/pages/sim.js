@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <td>${SG.esc(r.scenario)}</td>
       <td>${SG.esc((r.config || {}).policy || 'no_clean')}</td>
       <td><span class="pill ${r.state === 'completed' ? 'pill-healthy' : r.state === 'paused' ? 'pill-warning' : 'pill-accent'}">${SG.esc(r.state)}</span></td>
-      <td>${r.step_index}/${r.total_steps}</td>
+      <td>${r.step_index}/${r.total_steps}<progress aria-label="Run progress" value="${Number(r.step_index)}" max="${Number(r.total_steps)}"></progress></td>
       <td>${SG.fmtTime(r.virtual_time_utc)}</td>
       <td class="row-actions">
         <button class="btn btn-sm" data-sim-act="step" data-rid="${SG.esc(r.run_id)}">Step</button>
@@ -29,6 +29,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <button class="btn btn-sm" data-sim-act="reset" data-rid="${SG.esc(r.run_id)}">Reset</button>
       </td>
     </tr>`).join('');
+    tbody.querySelectorAll('tr').forEach((row,i) => {
+      const run = res.data.runs[i];
+      if (run.step_index >= run.total_steps || run.state === 'stopped') {
+        row.querySelectorAll('[data-sim-act]:not([data-sim-act="reset"])').forEach(btn => btn.remove());
+      }
+    });
     tbody.querySelectorAll('[data-sim-act]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const res = await SG.api(`/web-api/simulation/runs/${btn.dataset.rid}/control`, {

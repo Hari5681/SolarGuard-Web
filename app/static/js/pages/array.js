@@ -1,4 +1,15 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const tabs = [...document.querySelectorAll('[data-tab]')];
+  let selected = new URLSearchParams(location.search).get('panel');
+  const initial = tabs.find(t => t.dataset.tab === selected) || tabs[0];
+  selected = initial.dataset.tab;
+  initial.click();
+  let events = [], run;
+  tabs.forEach(t => t.addEventListener('click', () => {
+    selected = t.dataset.tab;
+    history.replaceState(null, '', '?panel='+selected);
+    renderHistory();
+  }));
   async function load() {
     const origin = SG.getOrigin();
     const [stRes, histRes] = await Promise.all([
@@ -7,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ]);
     if (stRes.ok) {
       const s = stRes.data;
+      run = Object.fromEntries(Object.entries(s.panels || {}).map(([id,p]) => [id,p?.sim_run_id]));
       ['SG-P01', 'SG-P02', 'SG-P03'].forEach((pid) => {
         const p = (s.panels || {})[pid];
         const conn = ((s.connectivity || {}).panels || {})[pid] || { status: 'offline' };
@@ -22,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="kv-row"><span class="kv-key">Voltage</span><span class="kv-val">${SG.fmtNum(p.voltage_v, 3)} V</span></div>
             <div class="kv-row"><span class="kv-key">Current</span><span class="kv-val">${SG.fmtNum(p.current_a, 4)} A</span></div>
             <div class="kv-row"><span class="kv-key">Power</span><span class="kv-val">${SG.fmtNum(p.power_w, 3)} W</span></div>
+            <div class="kv-row"><span class="kv-key">Performance</span><span class="kv-val">${p.relative_performance == null ? "—" : SG.fmtNum(p.relative_performance*100,1)+"%"}</span></div>
             <div class="kv-row"><span class="kv-key">Expected power</span><span class="kv-val">${SG.fmtNum(p.expected_power_w, 3)} W</span></div>
           </div>
           <div>
@@ -33,10 +46,25 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>`;
       });
     }
+    events = histRes.ok ? histRes.data.events || [] : [];
+    renderHistory();
+  }
+  function renderHistory() {
+    const rows = events.map(row => ({...row, reading: JSON.parse(row.payload)})).filter(row => row.reading.panel_id === selected && (SG.getOrigin() !== "simulated" || (run?.[selected] && row.reading.sim_run_id === run[selected])));
+    const values = rows.map(row => row.reading.power_w).filter(Number.isFinite).reverse();
+    const graph = document.getElementById('panel-history');
+    graph.replaceChildren();
+    const max = Math.max(0.01, ...values);
+    for (const value of values) {
+      const bar = document.createElement('span');
+      bar.style.height = (100 * value / max)+'%';
+      bar.title = value+' W';
+      graph.append(bar);
+    }
     const tbody = document.getElementById('array-history-body');
-    if (histRes.ok && (histRes.data.events || []).length) {
-      tbody.innerHTML = histRes.data.events.map((row) => {
-        const p = JSON.parse(row.payload);
+    if (rows.length) {
+      tbody.innerHTML = rows.map((row) => {
+        const p = row.reading;
         return `<tr>
           <td>${SG.fmtTime(row.received_at)}</td><td><strong>${SG.esc(p.panel_id)}</strong></td>
           <td>${SG.fmtNum(p.voltage_v, 2)}</td><td>${SG.fmtNum(p.current_a, 3)}</td>

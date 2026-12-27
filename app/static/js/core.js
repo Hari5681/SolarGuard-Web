@@ -98,13 +98,13 @@ window.SG = (function () {
       .replace(/"/g, '&quot;');
   }
 
-  function fmtNum(val, digits = 2, fallback = 'Unknown') {
+  function fmtNum(val, digits = 2, fallback = '—') {
     if (val === null || val === undefined || Number.isNaN(Number(val))) return fallback;
     return Number(val).toFixed(digits);
   }
 
   function fmtTime(iso) {
-    if (!iso) return 'Unknown';
+    if (!iso) return '—';
     try {
       const tz = localStorage.getItem('sg_tz') || undefined;
       return new Intl.DateTimeFormat(undefined, {

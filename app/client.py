@@ -10,6 +10,9 @@ class BackendClient:
     def __init__(self, base_url, timeout=10.0):
         self.base_url = base_url.rstrip('/')
         self.timeout = timeout
+        # Keep loopback HTTP independent of system proxy and CA discovery.
+        url = httpx.URL(self.base_url)
+        self.trust_env = not (url.scheme == 'http' and url.host in ('localhost', '127.0.0.1', '::1'))
 
     def _headers(self, token=None, extra=None):
         headers = {'Accept': 'application/json'}
@@ -22,7 +25,7 @@ class BackendClient:
     def request(self, method, path, token=None, params=None, json_body=None, timeout=None):
         url = f'{self.base_url}{path}'
         try:
-            with httpx.Client(timeout=timeout or self.timeout) as client:
+            with httpx.Client(trust_env=self.trust_env, timeout=timeout or self.timeout) as client:
                 resp = client.request(
                     method,
                     url,
@@ -37,7 +40,7 @@ class BackendClient:
     def stream_sse(self, path, token, params=None):
         """Yield raw SSE chunks from the backend's authenticated continuous stream."""
         url = f'{self.base_url}{path}'
-        with httpx.Client(timeout=httpx.Timeout(connect=5.0, read=25.0, write=5.0, pool=5.0)) as client:
+        with httpx.Client(trust_env=self.trust_env, timeout=httpx.Timeout(connect=5.0, read=25.0, write=5.0, pool=5.0)) as client:
             with client.stream('GET', url, headers=self._headers(token, {'Accept': 'text/event-stream'}), params=params) as resp:
                 yield resp.status_code, None
                 if resp.status_code != 200:

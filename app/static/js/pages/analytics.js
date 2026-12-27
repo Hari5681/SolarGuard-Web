@@ -1,31 +1,62 @@
 document.addEventListener('DOMContentLoaded', () => {
+  let sequence = 0;
   async function load() {
+    const id = ++sequence;
+    const runId = document.getElementById('an-run')?.value;
+    const filter = runId ? '&run_id='+encodeURIComponent(runId) : '';
     const origin = SG.getOrigin();
     const bucket = document.getElementById('an-bucket').value;
     document.getElementById('an-csv-link').href = `/web-api/export.csv?origin=${encodeURIComponent(origin)}`;
     document.getElementById('an-pdf-link').href = `/web-api/reports/summary.pdf?origin=${encodeURIComponent(origin)}`;
 
     const [eRes, pRes, bRes] = await Promise.all([
-      SG.api(`/web-api/energy/summary?origin=${encodeURIComponent(origin)}&bucket=${encodeURIComponent(bucket)}`),
-      SG.api(`/web-api/analytics/predictive?origin=${encodeURIComponent(origin)}`),
+      SG.api(`/web-api/energy/summary?origin=${encodeURIComponent(origin)}&bucket=${encodeURIComponent(bucket)}${filter}`),
+      SG.api(`/web-api/analytics/predictive?origin=${encodeURIComponent(origin)}${filter}`),
       SG.api('/web-api/simulation/benchmarks'),
     ]);
 
+    if (id !== sequence) return;
     const noteEl = document.getElementById('an-mixed-note');
     const grid = document.getElementById('an-panels-grid');
     if (eRes.ok) {
       const d = eRes.data;
-      noteEl.innerHTML = d.mixed_simulation_runs
-        ? `<div class="status-banner">Multiple simulation runs detected (${(d.simulation_runs_seen || []).length}). Counters are partitioned per run.</div>`
-        : '';
-      const srcPanels = d.mixed_simulation_runs ? (Object.values(d.by_run || {})[0] || d.panels) : d.panels;
+      if (d.mixed_simulation_runs && !runId) {
+        const select = document.createElement('select');
+        select.id = 'an-run';
+        select.className = 'select';
+        select.setAttribute('aria-label','Simulation run');
+        Object.keys(d.by_run).forEach(run => select.add(new Option(run,run)));
+        select.onchange = load;
+        noteEl.replaceChildren(select);
+        return load();
+      }
+      const srcPanels = d.panels;
+      const history = document.getElementById('an-history');
+      history.replaceChildren();
+      const series = d.series || [];
+      const max = Math.max(.01, ...series.map(x => x.avg_power_w));
+      for (const pid of ['SG-P01','SG-P02','SG-P03']) {
+        const points = series.filter(x => x.panel_id === pid).slice(-24);
+        if (!points.length) continue;
+        const row = document.createElement('div');
+        row.className = 'period-bars';
+        row.append(pid);
+        points.forEach(x => {
+          const bar = document.createElement('span');
+          bar.title = x.bucket+' · '+x.avg_power_w+' W';
+          bar.style.height = (x.avg_power_w/max*42)+'px';
+          row.append(bar);
+        });
+        history.append(row);
+      }
       grid.innerHTML = ['SG-P01', 'SG-P02', 'SG-P03'].map((pid) => {
         const s = (srcPanels || {})[pid] || {};
         return `<div class="glass-panel">
           <strong style="font-size:15px">${pid}</strong>
           <div class="kv-row"><span class="kv-key">Avg power</span><span class="kv-val">${s.avg_power_w != null ? SG.fmtNum(s.avg_power_w, 3) + ' W' : '—'}</span></div>
-          <div class="kv-row"><span class="kv-key">Paired rel. perf.</span><span class="kv-val">${s.relative_performance != null ? SG.fmtNum(s.relative_performance * 100, 1) + '%' : '—'}</span></div>
+          <div class="kv-row"><span class="kv-key">Performance</span><span class="kv-val">${s.relative_performance != null ? SG.fmtNum(s.relative_performance * 100, 1) + '%' : '—'}</span></div>
           <div class="kv-row"><span class="kv-key">Energy delta</span><span class="kv-val">${s.energy_delta_wh != null ? SG.fmtNum(s.energy_delta_wh, 4) + ' Wh' : '—'}</span></div>
+          <div class="kv-row"><span class="kv-key">Estimated loss</span><span class="kv-val">${s.estimated_loss_w == null ? "—" : SG.fmtNum(s.estimated_loss_w,2)+" W"}</span></div>
           <div class="kv-row"><span class="kv-key">Resets / Gaps</span><span class="kv-val">${s.counter_resets || 0} / ${s.missing_intervals || 0}</span></div>
         </div>`;
       }).join('');

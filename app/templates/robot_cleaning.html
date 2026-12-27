@@ -1,91 +1,78 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="tabs reveal" data-tabs>
-  <button type="button" class="tab-btn active" data-tab="robot">Robot &amp; Dock</button>
-  <button type="button" class="tab-btn" data-tab="missions">Cleaning Missions &amp; History</button>
-</div>
-
-<div>
-  <!-- Tab 1: Robot & Dock -->
-  <div class="tab-panel active" data-tab-panel="robot">
+<div class="site-grid">
     <section class="section">
       <div class="section-header">
         <div>
-          <h2 class="section-title">2D site topology (rail-less)</h2>
-          <p class="section-subtitle">Panels SG-P01–SG-P03, custom 4-wheel robot &amp; separate warehouse dock</p>
+          <h2 class="section-title">Site map</h2>
+          <p class="section-subtitle" id="site-age">—</p>
         </div>
-        <span class="pill pill-critical">Actuation disabled (403)</span>
+        <span class="pill pill-info">Motors disabled</span>
       </div>
       <div class="glass-panel glass-panel-flat topology-wrap">
         <svg id="site-topology-svg" viewBox="0 0 760 265" width="100%" role="img" aria-label="SolarGuard rail-less site topology">
-          <g>
-            <rect x="60" y="34" width="140" height="72" rx="12" fill="var(--surface)" stroke="var(--divider-strong)" stroke-width="1.5"/>
-            <text x="130" y="70" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">SG-P01</text>
-            <text x="130" y="88" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-p1-sub">—</text>
-
-            <rect x="240" y="34" width="140" height="72" rx="12" fill="var(--surface)" stroke="var(--divider-strong)" stroke-width="1.5"/>
-            <text x="310" y="70" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">SG-P02</text>
-            <text x="310" y="88" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-p2-sub">—</text>
-
-            <rect x="420" y="34" width="140" height="72" rx="12" fill="var(--surface)" stroke="var(--divider-strong)" stroke-width="1.5"/>
-            <text x="490" y="70" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">SG-P03</text>
-            <text x="490" y="88" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-p3-sub">—</text>
+          {% for x in [125,295,465] %}
+          <g transform="translate({{ x }},64)" text-anchor="middle">
+            <path d="M0 25V49m-22 0h44" stroke="#738baa" stroke-width="7"/>
+            <g transform="skewX(-14)">
+              <rect x="-60" y="-35" width="120" height="70" rx="5" fill="#2379db"/>
+              <path d="M-30 -35v70M0 -35v70M30 -35v70M-60 -12h120M-60 12h120" stroke="#c3e4ff" stroke-width="2"/>
+            </g>
+            <text y="77" fill="var(--text)" font-size="20" font-weight="700">P0{{ loop.index }}</text>
+            <text y="101" fill="var(--text-muted)" font-size="18" id="topo-p{{ loop.index }}-sub">—</text>
           </g>
-
-          <line x1="60" y1="168" x2="660" y2="168" stroke="var(--divider-strong)" stroke-width="1.5" stroke-dasharray="6 8"/>
-          <text x="310" y="232" text-anchor="middle" fill="var(--text-faint)" font-size="11">Rail-less supported aisle (symbolic location only)</text>
-          <path class="energy-flow-path" d="M 130 106 L 130 132 L 645 132 L 645 144" fill="none" stroke="var(--teal)" stroke-width="1.5" opacity="0.5"/>
-
-          <g transform="translate(590, 48)">
-            <rect x="0" y="0" width="120" height="66" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" stroke-opacity="0.7"/>
-            <text x="60" y="29" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">Warehouse</text>
-            <text x="60" y="48" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-dock-sub">—</text>
+          {% endfor %}
+          <path d="M580 200V64l70-38 70 38v136Z" fill="var(--surface)" stroke="#7189a8" stroke-width="4"/>
+          <path d="M600 200V105h100v95" fill="#364b67"/>
+          <text x="650" y="85" text-anchor="middle" font-size="20" fill="var(--text)">Dock</text>
+          <g id="topo-robot" visibility="hidden" transform="translate(650,164)">
+            {% for x in [-39,25] %}{% for y in [-26,6] %}
+            <rect x="{{ x }}" y="{{ y }}" width="14" height="22" rx="5" fill="#172337" stroke="#8aa4c5"/>
+            {% endfor %}{% endfor %}
+            <rect x="-28" y="-30" width="56" height="60" rx="12" fill="#f0f7ff" stroke="#3476bc" stroke-width="3"/>
+            <rect x="-19" y="-16" width="38" height="14" rx="6" fill="#1477e8"/>
+            <circle cy="13" r="7" fill="#129f92"/>
           </g>
-
-          <g id="topo-robot" class="robot-group" transform="translate(650, 168)">
-            <circle r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
-            <circle r="10" fill="var(--accent)"/>
-            <text y="38" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="600" id="topo-robot-label">—</text>
-          </g>
+          <text x="380" y="242" text-anchor="middle" font-size="19" fill="var(--text-muted)" id="topo-robot-label">—</text>
         </svg>
       </div>
+      <h3>Observed activity</h3>
+      <div id="activity">—</div>
+      <h3>Latest cleaning job</h3>
+      <div id="mission-summary" aria-live="polite">—</div>
     </section>
 
     <section class="section">
-      <div class="grid-2">
+      <div class="robot-details">
         <div>
           <div class="section-header"><div><h2 class="section-title">Robot status</h2></div></div>
           <div id="robot-kv-list">
             <div class="kv-row"><span class="kv-key">State</span><span class="kv-val" id="rb-state">—</span></div>
             <div class="kv-row"><span class="kv-key">Target panel</span><span class="kv-val" id="rb-target">—</span></div>
-            <div class="kv-row"><span class="kv-key">Battery SOC</span><span class="kv-val" id="rb-soc">—</span></div>
-            <div class="kv-row"><span class="kv-key">Position valid</span><span class="kv-val" id="rb-pos">—</span></div>
+            <div class="kv-row"><span class="kv-key">Battery</span><span class="kv-val" id="rb-soc">—</span></div>
+            <div class="kv-row"><span class="kv-key">Confirmed location</span><span class="kv-val" id="rb-pos">—</span></div>
             <div class="kv-row"><span class="kv-key">Obstacle / E-stop</span><span class="kv-val" id="rb-safety">—</span></div>
           </div>
         </div>
         <div>
-          <div class="section-header"><div><h2 class="section-title">Warehouse &amp; safety interlocks</h2></div></div>
+          <div class="section-header"><div><h2 class="section-title">Dock &amp; charging</h2></div></div>
           <div>
             <div class="kv-row"><span class="kv-key">Contact confirmed</span><span class="kv-val" id="dk-contact">—</span></div>
             <div class="kv-row"><span class="kv-key">Motion disabled</span><span class="kv-val" id="dk-motion">—</span></div>
             <div class="kv-row"><span class="kv-key">Charge permission</span><span class="kv-val" id="dk-charge">—</span></div>
             <div class="kv-row"><span class="kv-key">Charger status</span><span class="kv-val" id="dk-status">—</span></div>
           </div>
-          <div style="margin-top:18px" class="row-actions">
-            <button class="btn btn-danger" id="test-cmd-block-btn" type="button">Verify command block (403)</button>
-          </div>
         </div>
       </div>
     </section>
-  </div>
-
-  <!-- Tab 2: Cleaning Missions & History -->
-  <div class="tab-panel" data-tab-panel="missions">
+</div>
+<div>
+  <div>
     <section class="section">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Cleaning jobs &amp; verification</h2>
-          <p class="section-subtitle">requested &rarr; accepted &rarr; running &rarr; returning &rarr; verifying &rarr; verified / escalated</p>
+          <h2 class="section-title">Mission history</h2>
+          <p class="section-subtitle" id="run-label">—</p>
         </div>
         <button class="btn btn-sm" id="orders-refresh-btn">Refresh</button>
       </div>

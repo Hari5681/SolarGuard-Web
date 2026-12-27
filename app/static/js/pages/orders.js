@@ -8,16 +8,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }).join('') + '</div>';
   }
 
-  async function load() {
-    const res = await SG.api(`/web-api/status?origin=${encodeURIComponent(SG.getOrigin())}`);
+  let last;
+  function render(status) {
+    const sim = status.simulation;
+    const key = JSON.stringify([status.activeRun, sim]);
+    if (key === last) return;
+    last = key;
     const jBody = document.getElementById('orders-body');
     const aBody = document.getElementById('orders-audit-body');
-    if (!res.ok) {
-      jBody.innerHTML = '<tr><td colspan="7" class="muted">Backend unreachable.</td></tr>';
-      return;
-    }
-    const sim = res.data.simulation || {};
-    const jobs = sim.jobs || [];
+    const jobs = sim.jobs;
+    const j = jobs[0];
+    const watts = p => p?.power_w == null ? '—' : SG.fmtNum(p.power_w,2)+' W';
+    document.getElementById('run-label').textContent = status.activeRun || SG.getOrigin();
+    document.getElementById('mission-summary').innerHTML = j ?
+      `<strong>${SG.esc(j.panel_id)} · ${SG.esc(j.state)}</strong> &nbsp; ${watts(j.before)} → ${watts(j.after)}
+       ${stepperHtml(j.state)}<small>${STAGES.join(' → ')}</small>` : 'No recorded mission';
     if (jobs.length) {
       jBody.innerHTML = jobs.map((j) => {
         const b = j.before ? `${SG.fmtNum(j.before.power_w, 1)}W` : '—';
@@ -33,13 +38,13 @@ document.addEventListener('DOMContentLoaded', () => {
         </tr>`;
       }).join('');
     } else {
-      jBody.innerHTML = '<tr><td colspan="7" class="muted">No simulated cleaning jobs recorded yet.</td></tr>';
+      jBody.innerHTML = '<tr><td colspan="7" class="muted">No jobs for this source.</td></tr>';
     }
     const audit = sim.audit || [];
     aBody.innerHTML = audit.length
       ? audit.slice(0, 40).map((a) => `<tr><td>${SG.fmtTime(a.created_at)}</td><td class="mono">${SG.esc(String(a.run_id || '').slice(0, 12))}</td><td class="mono">${SG.esc(String(a.job_id || '—').slice(0, 12))}</td><td><span class="pill">${SG.esc(a.state)}</span></td><td class="muted">${SG.esc(a.reason)}</td></tr>`).join('')
       : '<tr><td colspan="5" class="muted">No audit entries yet.</td></tr>';
   }
-  document.getElementById('orders-refresh-btn')?.addEventListener('click', load);
-  load();
+  document.getElementById('orders-refresh-btn')?.addEventListener('click', () => SGLive.fetchOnce(SG.getOrigin()));
+  SGLive.subscribe(render);
 });

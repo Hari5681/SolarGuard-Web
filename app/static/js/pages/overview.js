@@ -11,41 +11,12 @@ document.addEventListener('DOMContentLoaded', () => {
     panel_temp_c: { label: 'Temperature (°C)', unit: '°C', expectedKey: null },
   };
 
-  function renderSparkline(el, values) {
-    if (!el || !values.length) { if (el) el.innerHTML = ''; return; }
-    const w = 122, h = 48;
-    const min = Math.min(...values);
-    const max = Math.max(...values, min + 0.1);
-    const pts = values.map((v, i) => {
-      const x = values.length === 1 ? w / 2 : (i / (values.length - 1)) * (w - 8) + 4;
-      const y = h - 6 - ((v - min) / (max - min)) * (h - 14);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-    const last = pts[pts.length - 1].split(',');
-    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
-      <polyline class="chart-line-draw" points="${pts.join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>
-      <circle cx="${last[0]}" cy="${last[1]}" r="3.8" fill="var(--green)"/>
-    </svg>`;
-  }
-
-  function renderMiniBars(el, values) {
-    if (!el || !values.length) { if (el) el.innerHTML = ''; return; }
-    const slice = values.slice(-14);
-    const max = Math.max(...slice, 0.01);
-    const w = 180, h = 34, bw = 8, gap = 4.5;
-    const bars = slice.map((v, i) => {
-      const bh = Math.max(4, (v / max) * (h - 4));
-      return `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="2.5" fill="var(--green)" opacity="0.65"/>`;
-    }).join('');
-    el.innerHTML = `<svg viewBox="0 0 ${Math.max(w, slice.length * (bw + gap))} ${h}" width="100%" height="100%">${bars}</svg>`;
-  }
-
   function aggregateSeries(events) {
     // Group interleaved per-panel readings into chronological timestamp buckets
     // so Production/Sparkline show clean array-level totals (or means) without sawtooth jumps.
     const buckets = new Map();
     events.forEach((ev) => {
-      const rawTs = ev.source_ts || ev.event_time || ev.recorded_at || ev.ts || ev._recorded_at || '';
+      const rawTs = ev.source_time_utc || ev.event_time || ev.recorded_at || ev.ts || ev._recorded_at || '';
       const key = rawTs ? String(rawTs).slice(0, 19) : `idx-${buckets.size}`;
       if (!buckets.has(key)) buckets.set(key, { ts: rawTs, panels: new Map() });
       const pid = ev.panel_id || ev.source_id || 'array';
@@ -84,8 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!ts) return '';
     try {
       const d = new Date(ts);
-      if (Number.isNaN(d.getTime())) return String(ts).slice(11, 16);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour12:false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
     } catch {
       return '';
     }
@@ -121,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const allVals = pts.flatMap((p) => [p.actual, p.expected]).filter((v) => v != null && Number.isFinite(v));
     const minRaw = Math.min(...allVals);
     const maxRaw = Math.max(...allVals);
-    const minV = activeMetric === 'panel_temp_c' || activeMetric === 'voltage_v' ? Math.max(0, Math.floor(minRaw * 0.85)) : 0;
+    const minV = activeMetric === "power_w" ? Math.max(0,minRaw - Math.max(.5,(maxRaw-minRaw)*.15)) : activeMetric === 'panel_temp_c' || activeMetric === 'voltage_v' ? Math.max(0, Math.floor(minRaw * 0.85)) : 0;
     const maxV = Math.max(minV + 1, maxRaw * 1.14);
     const span = maxV - minV;
     const xAt = (i) => pad.left + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
@@ -137,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
         + `<text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" fill="var(--text-faint)" font-size="10.5">${val.toFixed(meta.unit === 'Wh' || meta.unit === 'A' ? 2 : 0)}</text>`;
     }).join('');
 
-    const tickCount = Math.min(5, pts.length);
+    const tickCount = Math.min(w < 450 ? 2 : 5, pts.length);
     const xTicks = [];
     for (let t = 0; t < tickCount; t++) {
       const idx = tickCount === 1 ? 0 : Math.round((t / (tickCount - 1)) * (pts.length - 1));
@@ -152,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const legendX = pad.left + iw + 12;
     const legend = hasExpected ? `
       <g transform="translate(${legendX}, ${pad.top + 18})" font-size="11">
-        <line x1="0" y1="0" x2="14" y2="0" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="14" y2="0" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
         <text x="19" y="4" fill="var(--text-muted)">Actual</text>
         <text x="19" y="19" fill="var(--text)" font-weight="700">${SG.fmtNum(latestActual, 1)} ${meta.unit}</text>
         <line x1="0" y1="38" x2="14" y2="38" stroke="var(--expected-line)" stroke-width="1.8" stroke-dasharray="4 3"/>
@@ -169,27 +140,28 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
       <defs>
         <linearGradient id="ovEcoGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--green)" stop-opacity="0.30"/>
-          <stop offset="100%" stop-color="var(--green)" stop-opacity="0.02"/>
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.30"/>
+          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/>
         </linearGradient>
       </defs>
       ${grid}
       ${xTicks.join('')}
       ${area}
       ${eLine.length > 1 ? `<polyline points="${eLine.join(' ')}" fill="none" stroke="var(--expected-line)" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.88"/>` : ''}
-      ${aLine.length > 1 ? `<polyline class="chart-line-draw" points="${aLine.join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>` : ''}
-      <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="8" fill="none" stroke="var(--green)" stroke-width="1.5" opacity="0.45">
-        <animate attributeName="r" values="4;12;4" dur="2.2s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0.7;0;0.7" dur="2.2s" repeatCount="indefinite"/>
+      ${aLine.length > 1 ? `<polyline  points="${aLine.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="8" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.45">
       </circle>
-      <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="4" fill="var(--green)"/>
+      <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="4" fill="var(--accent)"/>
       ${legend}
     </svg>`;
   }
 
+  let run, request = 0;
   async function loadChart(origin) {
-    const fetchLimit = Math.max(90, historyLimit * 3);
+    const id = ++request;
+    const fetchLimit = historyLimit * 3;
     const res = await SG.api(`/web-api/history?type=panel.telemetry&origin=${encodeURIComponent(origin)}&limit=${fetchLimit}`);
+    if (id !== request) return;
     if (!res.ok) { lastEvents = []; renderMainChart(); return; }
     const raw = (res.data.events || []).slice().reverse().map((row) => {
       try {
@@ -197,13 +169,10 @@ document.addEventListener('DOMContentLoaded', () => {
         parsed._recorded_at = row.event_time || row.recorded_at || row.ts || '';
         return parsed;
       } catch { return null; }
-    }).filter((x) => x && x.quality === 'valid');
+    }).filter((x) => x && x.quality === 'valid' && x.data_origin === origin && (origin !== 'simulated' || (run && x.sim_run_id === run)));
 
     lastEvents = aggregateSeries(raw).slice(-historyLimit);
 
-    // Update KPI sparkline & energy mini-bars from aggregated array observations
-    renderSparkline(document.getElementById('m-power-spark'), lastEvents.slice(-18).map((x) => Number(x.power_w) || 0));
-    renderMiniBars(document.getElementById('m-energy-bars'), lastEvents.slice(-14).map((x) => Number(x.power_w) || 0));
     renderMainChart();
   }
 
@@ -218,44 +187,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderStatus(s) {
     const origin = s.origin_filter || SG.getOrigin();
-    const srcPill = document.getElementById('ov-source-pill');
-    if (srcPill) {
-      const lbl = origin === 'simulated' ? 'Simulation' : origin === 'device' ? 'Live Device' : 'Replay';
-      setText(srcPill, lbl);
-      const cls = 'pill ' + (origin === 'device' ? 'pill-healthy' : origin === 'simulated' ? 'pill-info' : 'pill-warning');
-      if (srcPill.className !== cls) srcPill.className = cls;
-    }
-
+    run = s.activeRun;
+    const latest = Object.values(s.panels || {}).map(p => p?.received_at).filter(Boolean).sort().pop();
+    setText(document.getElementById('snapshot'), latest ? 'Last received · ' + SG.fmtTime(latest) : 'No readings');
+    const v = s.vision;
+    setText(document.getElementById('ov-ai-badge'), v?.class?.replaceAll('_',' ') || 'No inspection');
+    setText(document.getElementById('ov-ai-text'), [v?.panel_id, v?.model_version === 'SIM-FIXTURE-NO-MODEL' ? 'Simulation fixture' : v?.model_version].filter(Boolean).join(' · '));
     let totalP = 0, totalE = 0, hasP = false, hasE = false;
-    let healthyCount = 0;
+
     const perfList = [];
 
     ['SG-P01', 'SG-P02', 'SG-P03'].forEach((pid) => {
       const p = (s.panels || {})[pid];
       const conn = ((s.connectivity || {}).panels || {})[pid] || { status: 'offline' };
       const rel = p && p.relative_performance != null ? Number(p.relative_performance) : null;
-      const pct = rel != null ? Math.round(rel * 100) : null;
+      const pct = rel != null ? Number((rel * 100).toFixed(1)) : null;
       const isHealthy = p && p.quality === 'valid' && (rel === null || rel >= 0.80);
-      if (isHealthy) healthyCount += 1;
-      if (rel != null) perfList.push(rel);
 
-      const dot = document.getElementById(`hd-${pid}`);
-      if (dot) {
-        dot.className = 'health-dot ' + (!p ? '' : isHealthy ? 'healthy' : rel >= 0.50 ? 'inspect' : 'critical');
-      }
+      if (rel != null) perfList.push(rel);
 
       const card = document.querySelector(`[data-panel-card="${pid}"]`);
       if (card) {
         const badge = card.querySelector('[data-field="status-pill"]');
         if (!p) {
           badge.className = 'pill'; badge.textContent = 'No data';
+         } else if (conn.status !== 'online') {
+          badge.className = 'pill pill-warning'; badge.textContent = conn.status;
         } else if (isHealthy) {
           badge.className = 'pill pill-healthy'; badge.textContent = 'Healthy';
         } else {
           badge.className = 'pill pill-warning'; badge.textContent = 'Inspect';
         }
+        setText(card.querySelector('.electrical'), p ? [p.voltage_v == null ? '—' : SG.fmtNum(p.voltage_v, 2)+' V', p.current_a == null ? '—' : SG.fmtNum(p.current_a, 2)+' A'].join('  ·  ') : '—');
         badge.title = `Connectivity: ${conn.status}`;
-        card.querySelector('[data-field="power"]').textContent = p && p.power_w != null ? SG.fmtNum(p.power_w, 1) : '—';
+        card.querySelector('[data-field="power"]').textContent = p && p.power_w != null ? SG.fmtNum(p.power_w, 2) : '—';
         card.querySelector('[data-field="temp"]').textContent = p && p.panel_temp_c != null ? `${SG.fmtNum(p.panel_temp_c, 1)} °C` : '—';
         card.querySelector('[data-field="perf"]').textContent = pct != null ? `${pct}%` : '—';
         const bar = card.querySelector('[data-field="bar"]');
@@ -266,44 +231,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (p && p.energy_wh != null) { totalE += Number(p.energy_wh); hasE = true; }
     });
 
-    SGAnimate.animateValue(document.getElementById('m-total-power'), hasP ? totalP : null, 1);
-    SGAnimate.animateValue(document.getElementById('m-total-energy'), hasE ? totalE : null, 2);
+    SGAnimate.animateValue(document.getElementById('m-total-power'), hasP ? totalP : null, 2);
+    SGAnimate.animateValue(document.getElementById('m-total-energy'), hasE ? totalE : null, 3);
 
     // Performance ring
     const avgPerf = perfList.length ? (perfList.reduce((a, b) => a + b, 0) / perfList.length) : null;
-    const ring = document.getElementById('m-perf-ring');
-    const ringTxt = document.getElementById('m-perf-ring-txt');
-    const perfBig = document.getElementById('m-perf-pct');
-    if (avgPerf != null) {
-      const pPct = Math.round(avgPerf * 100);
-      const circ = 201.06;
-      ring.style.strokeDashoffset = String(circ * (1 - Math.max(0, Math.min(1, avgPerf))));
-      ringTxt.textContent = `${pPct}%`;
-      perfBig.textContent = `${pPct}%`;
-    } else {
-      ring.style.strokeDashoffset = '201.06';
-      ringTxt.textContent = '—';
-      perfBig.textContent = '—';
-    }
-    document.getElementById('m-health-text').textContent = `${healthyCount} of 3 healthy`;
-
-    // Robot & Warehouse card
+    setText(document.getElementById('m-perf-pct'), avgPerf == null ? '—' : SG.fmtNum(avgPerf*100,1)+'%');
     const r = s.robot;
-    const d = s.dock;
-    SGAnimate.animateValue(document.getElementById('ov-r-soc'), r ? r.battery_soc : null, 0);
-    document.getElementById('ov-r-mission').textContent = r
-      ? (r.target_panel ? `${r.state || 'Active'} ${r.target_panel}` : (r.state || 'Idle'))
-      : 'Unknown';
-    document.getElementById('ov-r-prog').style.width = r && r.target_panel ? '60%' : (r && r.state === 'docked' ? '100%' : '0%');
-    document.getElementById('ov-d-status').textContent = d ? (d.contact_confirmed ? 'Ready' : 'Open') : 'Unknown';
-
-    // Glide robot SVG strictly by observed backend state
+    setText(document.getElementById('battery'), r?.battery_soc == null ? '—' : SG.fmtNum(r.battery_soc, 0)+'%');
+    setText(document.getElementById('ov-r-soc'), r?.target_panel);
+    setText(document.getElementById('ov-r-mission'), s.connectivity?.robot?.status === 'online' ? r?.state : s.connectivity?.robot?.status);
+    setText(document.getElementById('ov-d-status'), s.atDock ? 'Docked' : s.connectivity?.dock?.status === 'online' ? s.dock?.charger_status?.replaceAll('_',' ').toLowerCase() : s.connectivity?.dock?.status);
     const sprite = document.getElementById('ov-robot-sprite');
-    if (sprite) {
-      const xMap = { 'SG-P01': 73, 'SG-P02': 155, 'SG-P03': 237 };
-      const rx = (r && r.target_panel && r.state !== 'docked' && xMap[r.target_panel]) ? xMap[r.target_panel] : 256;
-      sprite.setAttribute('transform', `translate(${rx}, 128)`);
-    }
+    sprite.setAttribute('visibility', s.atDock ? 'visible' : 'hidden');
+    sprite.setAttribute('transform', 'translate(321, 121)');
 
     // Faults card
     const faults = (s.faults || []).filter((f) => f.state !== 'resolved');
@@ -318,8 +259,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Cleaning queue & Before/after card (strictly from real backend sim_jobs)
-    const jobs = ((s.simulation || {}).jobs) || [];
-    if (jobs.length) {
+    const jobs = s.simulation.jobs;
+    document.getElementById('ov-cq-stepper').style.display = jobs.length ? '' : 'none';
+    const comparison = document.getElementById('ov-ba-wrap');
+    comparison.textContent = '—';
+    comparison.parentElement.hidden = true;
+    if (!jobs.length) {
+      setText(document.getElementById('ov-cq-pill'), '—');
+      setText(document.getElementById('ov-cq-sub'), r?.state ? 'Last robot state · '+r.state : 'No recorded mission');
+      document.querySelectorAll('.cq-step').forEach(el => el.className = 'cq-step');
+    } else {
       const j = jobs[0];
       document.getElementById('ov-cq-pill').textContent = j.state;
       document.getElementById('ov-cq-sub').textContent = `${j.panel_id} (${j.data_origin})`;
@@ -328,7 +277,8 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('#ov-cq-stepper .cq-step').forEach((el, i) => {
         el.className = 'cq-step ' + (idx === -1 && i === 1 ? 'failed' : i < idx ? 'done' : i === idx ? 'active' : '');
       });
-      if (j.before && j.after && j.before.expected_power_w > 0) {
+      if (j.before?.power_w != null && j.after?.power_w != null && j.before.expected_power_w > 0 && j.after.expected_power_w > 0) {
+        comparison.parentElement.hidden = false;
         const bp = Math.round((j.before.power_w / j.before.expected_power_w) * 100);
         const ap = Math.round((j.after.power_w / j.after.expected_power_w) * 100);
         document.getElementById('ov-ba-wrap').innerHTML = `
@@ -337,7 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const statusKey = `${origin}|${(s.panels && JSON.stringify(s.panels)) || ''}|${(s.robot && s.robot.state) || ''}`;
+    const statusKey = `${origin}|${run}|${(s.panels && JSON.stringify(s.panels)) || ''}|${(s.robot && s.robot.state) || ''}`;
     if (statusKey !== lastStatusKey || origin !== lastOriginLoaded) {
       lastStatusKey = statusKey;
       lastOriginLoaded = origin;
@@ -354,13 +304,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Range pills
-  document.querySelectorAll('[data-range-btn]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-range-btn]').forEach((b) => b.classList.toggle('active', b === btn));
-      historyLimit = Number(btn.dataset.rangeBtn || 60);
-      loadChart(SG.getOrigin());
-    });
+  document.getElementById('samples').addEventListener('change', e => {
+    historyLimit = Number(e.target.value);
+    loadChart(SG.getOrigin());
   });
 
   SGLive.subscribe(renderStatus);

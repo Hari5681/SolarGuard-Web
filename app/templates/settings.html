@@ -47,7 +47,7 @@
             <div class="kv-row"><span class="kv-key">Backend URL</span><span class="kv-val mono">{{ backend_url }}</span></div>
             <div class="kv-row"><span class="kv-key">Backend health</span><span class="kv-val" id="set-health">—</span></div>
             <div class="kv-row"><span class="kv-key">Operator context</span><span class="kv-val">{{ current_user.username if current_user else '—' }} ({{ current_user.role if current_user else '—' }})</span></div>
-            <div class="kv-row"><span class="kv-key">Hardware actuation</span><span class="kv-val" style="color:var(--critical)">Disabled (403)</span></div>
+            <div class="kv-row"><span class="kv-key">Hardware actuation</span><span class="kv-val" style="color:var(--critical)">Disabled (403)</span></div><button type="button" class="btn btn-sm" id="test-cmd-block-btn">Check command restriction</button>
           </div>
         </div>
       </div>

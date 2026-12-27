@@ -1,4 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const dialog = document.getElementById('review');
+  const form = document.getElementById('review-form');
+  const photo = document.getElementById('review-photo');
+  const save = document.getElementById('save-review');
+  document.getElementById('cancel-review').onclick = () => dialog.close();
+  photo.onload = () => { save.disabled = false; };
+  photo.onerror = () => { photo.alt = 'Image unavailable'; save.disabled = true; };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    save.disabled = true;
+    const r = await SG.api('/web-api/evidence/review', {
+      method:'POST', json:{evidence_id:form.dataset.eid, vision_class:form.elements.observation.value, quality:form.elements.quality.value}
+    });
+    save.disabled = false;
+    if (r.ok) { dialog.close(); SG.toast('Review saved','healthy'); load(); }
+    else SG.toast(r.data.error || 'Review failed','critical');
+  };
   async function load() {
     const [evRes, mRes, dRes, pRes] = await Promise.all([
       SG.api('/web-api/evidence'),
@@ -29,8 +46,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (pEl) pEl.textContent = '—';
 
     const tbody = document.getElementById('ai-evidence-body');
-    if (evRes.ok && (evRes.data.evidence || []).length) {
-      tbody.innerHTML = evRes.data.evidence.map((e) => `<tr>
+    const evidence = evRes.ok ? (evRes.data.evidence || []).filter(e => e.data_origin === SG.getOrigin()) : [];
+    if (evidence.length) {
+      tbody.innerHTML = evidence.map((e) => `<tr>
         <td class="mono">${SG.esc(e.evidence_id)}</td>
         <td>${SG.esc(e.panel_id)}</td>
         <td>${SG.esc(e.data_origin)}</td>
@@ -42,17 +60,19 @@ document.addEventListener('DOMContentLoaded', () => {
       tbody.querySelectorAll('[data-review-id]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const eid = btn.dataset.reviewId;
-          const r = await SG.api('/web-api/evidence/review', {
-            method: 'POST', json: { evidence_id: eid, vision_class: 'visible_soiling', quality: 'valid' },
-          });
-          if (r.ok) { SG.toast('Evidence reviewed', 'healthy'); load(); }
-          else SG.toast(r.data.error || 'Review failed', 'critical');
+          form.reset();
+          form.dataset.eid = eid;
+          save.disabled = true;
+          photo.src = '/web-api/evidence/'+encodeURIComponent(eid)+'/image';
+          dialog.showModal();
         });
       });
     } else {
       tbody.innerHTML = '<tr><td colspan="7" class="muted">—</td></tr>';
     }
 
+    document.getElementById('ai-model-banner').textContent = !mRes.ok ? 'Model registry unavailable' :
+      mRes.data.models?.length ? 'See Models & Pipeline for evaluation status.' : 'No model registered. Review camera evidence manually.';
     const mEl = document.getElementById('ai-models-list');
     if (mRes.ok && (mRes.data.models || []).length) {
       mEl.innerHTML = mRes.data.models.map((m) => `

@@ -1,52 +1,55 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const X_BY_TARGET = { 'SG-P01': 130, 'SG-P02': 310, 'SG-P03': 490 };
-
-  function render(s) {
-    const r = s.robot;
-    const d = s.dock;
-    ['SG-P01', 'SG-P02', 'SG-P03'].forEach((pid, i) => {
-      const p = (s.panels || {})[pid];
-      const lbl = document.getElementById(`topo-p${i + 1}-sub`);
-      if (lbl) lbl.textContent = p && p.power_w != null ? `${SG.fmtNum(p.power_w, 1)} W` : 'Unknown';
-    });
-
-    document.getElementById('rb-state').textContent = r ? r.state || 'Unknown' : 'Unknown';
-    document.getElementById('rb-target').textContent = r && r.target_panel ? r.target_panel : 'None';
-    document.getElementById('rb-soc').textContent = r && r.battery_soc != null ? `${SG.fmtNum(r.battery_soc, 1)}%` : 'Unknown';
-    document.getElementById('rb-pos').textContent = r ? String(r.position_valid) : 'Unknown';
-    document.getElementById('rb-safety').textContent = r ? `obs=${r.obstacle} · stop=${r.stop_active}` : 'Unknown';
-
-    document.getElementById('dk-contact').textContent = d ? (d.contact_confirmed ? 'Confirmed' : 'Open') : 'Unknown';
-    document.getElementById('dk-motion').textContent = d ? String(d.motion_disabled) : 'Unknown';
-    document.getElementById('dk-charge').textContent = d ? (d.charge_allowed ? 'Allowed' : 'Disabled') : 'Unknown';
-    document.getElementById('dk-status').textContent = d ? d.charger_status || 'Unknown' : 'Unknown';
-    document.getElementById('topo-dock-sub').textContent = d ? (d.contact_confirmed ? 'Docked' : 'Open') : 'Unknown';
-
-    // Glide robot strictly from observed target_panel/state
-    const g = document.getElementById('topo-robot');
-    const lbl = document.getElementById('topo-robot-label');
-    if (g && lbl) {
-      let x = 650;
-      let text = 'Dock / Unknown';
-      if (r && r.state === 'docked') {
-        x = 650; text = 'Docked';
-      } else if (r && r.target_panel && X_BY_TARGET[r.target_panel]) {
-        x = X_BY_TARGET[r.target_panel];
-        text = `${r.state || 'Active'} · ${r.target_panel}`;
-      }
-      g.setAttribute('transform', `translate(${x}, 168)`);
-      lbl.textContent = text;
+  let lastKey;
+  async function activity(s) {
+    const key = [s.activeRun, s.robot?.boot_id, s.robot?.seq].join('/');
+    if (key === lastKey) return;
+    lastKey = key;
+    const el = document.getElementById('activity');
+    el.replaceChildren('—');
+    if (!s.robot || (s.origin_filter === 'simulated' && !s.activeRun)) return;
+    const res = await SG.api('/web-api/history?type=robot.status&origin='+s.origin_filter+'&limit=100');
+    if (!res.ok || key !== lastKey) return;
+    const states = [];
+    for (const row of (res.data.events || []).reverse()) {
+      const r = JSON.parse(row.payload);
+      if (r.data_origin !== s.origin_filter || (s.activeRun && r.sim_run_id !== s.activeRun)) continue;
+      const prev = states.at(-1);
+      if (prev?.state !== r.state || prev?.target_panel !== r.target_panel) states.push(r);
     }
+    if (states.length) el.replaceChildren(...states.slice(-6).map(r => {
+      const label = document.createElement('span');
+      label.className = 'pill pill-info';
+      label.textContent = [r.source_time_utc?.slice(11,19),r.state,r.target_panel].filter(Boolean).join(' · ');
+      label.title = r.source_time_utc || '';
+      return label;
+    }));
   }
 
-  document.getElementById('test-cmd-block-btn')?.addEventListener('click', async () => {
-    const res = await SG.api('/web-api/command', { method: 'POST', json: { action: 'move_test' } });
-    if (res.status === 403) {
-      SG.toast(`Denied safely (HTTP 403): ${res.data.reason || 'HARDWARE_ACTUATION_DISABLED'}`, 'healthy');
-    } else {
-      SG.toast(`Unexpected status ${res.status}`, 'critical');
-    }
-  });
+  function render(s) {
+    activity(s);
+    const r = s.robot, d = s.dock;
+    const show = (id, value) => {
+      const el = document.getElementById(id);
+      if (el.textContent !== String(value ?? '—')) el.textContent = value ?? '—';
+    };
+    const flag = (v, yes, no) => v == null ? '—' : v ? yes : no;
+    ['SG-P01','SG-P02','SG-P03'].forEach((pid,i) => {
+      const w = s.panels?.[pid]?.power_w;
+      show(`topo-p${i+1}-sub`, w == null ? '—' : SG.fmtNum(w,2)+' W');
+    });
+    show('site-age', [s.connectivity?.robot?.status, r?.received_at && SG.fmtTime(r.received_at)].filter(Boolean).join(' · ') || '—');
+    show('rb-state', r?.state);
+    show('rb-target', r?.target_panel);
+    show('rb-soc', r?.battery_soc == null ? '—' : r.battery_soc+'%');
+    show('rb-pos', s.atDock ? 'Warehouse' : '—');
+    show('rb-safety', flag(r?.obstacle,'Detected','Clear')+' / '+flag(r?.stop_active,'Active','Inactive'));
+    show('dk-contact', flag(d?.contact_confirmed,'Confirmed','Open'));
+    show('dk-motion', flag(d?.motion_disabled,'Yes','No'));
+    show('dk-charge', flag(d?.charge_allowed,'Allowed','Disabled'));
+    show('dk-status', d?.charger_status);
+    document.getElementById('topo-robot').setAttribute('visibility', s.atDock ? 'visible' : 'hidden');
+    show('topo-robot-label', s.atDock ? 'Robot docked' : 'Robot location unconfirmed');
+  }
 
   SGLive.subscribe(render);
   SGLive.startSSE(SG.getOrigin());

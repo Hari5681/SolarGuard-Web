@@ -11,11 +11,25 @@ window.SGLive = (function () {
       state === 'live' ? 'pill-healthy' :
       state === 'stale' ? 'pill-warning' : 'pill-critical'
     );
-    const label = state === 'live' ? 'Live' : state === 'stale' ? 'Stale' : 'Offline';
+    const label = state === 'live' ? 'Feed' : state === 'stale' ? 'Stale' : 'Offline';
     badge.innerHTML = `<span class="beacon ${state === 'live' ? 'beacon-pulse' : ''}"></span><span>${label}${detail ? ' · ' + detail : ''}</span>`;
   }
 
   function emit(status) {
+    if (status.origin_filter !== SG.getOrigin()) return;
+    const readings = [...Object.values(status.panels || {}), status.robot, status.dock].filter(Boolean);
+    const ids = new Set(readings.map(r => r.sim_run_id).filter(Boolean));
+    const run = status.origin_filter === 'simulated' && ids.size === 1 ? [...ids][0] : null;
+    status.activeRun = run;
+    const sim = status.simulation || {};
+    status.simulation = {
+      jobs: (sim.jobs || []).filter(j => run && j.run_id === run && j.data_origin === 'simulated'),
+      audit: (sim.audit || []).filter(a => run && a.run_id === run)
+    };
+    status.atDock = (status.origin_filter !== 'simulated' || Boolean(run)) && status.robot?.state === 'docked' && status.dock?.contact_confirmed === true &&
+      status.connectivity?.robot?.status === 'online' && status.connectivity?.dock?.status === 'online';
+    const links = Object.values(status.connectivity?.panels || {});
+    if (links.length && links.every(link => link.status !== 'online')) setConnBadge('stale', 'last readings');
     listeners.forEach((fn) => fn(status));
   }
 
@@ -25,7 +39,7 @@ window.SGLive = (function () {
       setConnBadge('offline');
       return null;
     }
-    setConnBadge('live', origin);
+    setConnBadge('live');
     emit(res.data);
     return res.data;
   }
@@ -68,7 +82,7 @@ window.SGLive = (function () {
               if (payload.offline) {
                 setConnBadge('offline');
               } else {
-                setConnBadge('live', origin);
+                setConnBadge('live');
                 emit(payload);
               }
             } catch { /* ignore malformed chunk */ }
@@ -92,7 +106,7 @@ window.SGLive = (function () {
   }
 
   window.addEventListener('sg:origin-change', (e) => {
-    startSSE(e.detail.origin);
+    window.location.reload();
   });
   window.addEventListener('beforeunload', () => {
     stop();

@@ -10,7 +10,7 @@ window.SGAnimate = (function () {
   function animateValue(el, nextValue, digits = 2, suffix = '') {
     if (!el) return;
     if (nextValue === null || nextValue === undefined || Number.isNaN(Number(nextValue))) {
-      el.textContent = 'Unknown';
+      el.textContent = '—';
       delete el.dataset.num;
       return;
     }
