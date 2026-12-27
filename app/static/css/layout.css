@@ -15,36 +15,8 @@ html, body {
   transition: background-color 0.42s var(--ease-out), color 0.36s var(--ease-out);
 }
 
-/* Subtle ambient solar aurora backdrop */
-.ambient-backdrop {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-.ambient-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.9;
-}
-.ambient-orb-a {
-  width: 520px;
-  height: 520px;
-  top: -160px;
-  right: -120px;
-  background: var(--mesh-a);
-  animation: orbDriftA 22s ease-in-out infinite alternate;
-}
-.ambient-orb-b {
-  width: 460px;
-  height: 460px;
-  bottom: -140px;
-  left: -80px;
-  background: var(--mesh-b);
-  animation: orbDriftB 26s ease-in-out infinite alternate;
-}
+/* No heavy decorative blurred backgrounds — clean, fast Pixel-style shell */
+.ambient-backdrop { display: none; }
 
 .app-shell {
   position: relative;
@@ -90,12 +62,12 @@ html, body {
 .brand-mark {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #F47B32 0%, #D95E1B 100%);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #1A73E8 0%, #0D9488 100%);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 16px rgba(244, 123, 50, 0.30);
+  box-shadow: 0 3px 10px rgba(26, 115, 232, 0.24);
 }
 .brand-text { display: flex; flex-direction: column; white-space: nowrap; transition: opacity 0.2s; }
 .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
@@ -139,20 +111,13 @@ html, body {
   transform: translateX(2px);
 }
 .nav-item.active {
-  color: var(--text);
+  color: var(--accent);
   background: var(--accent-soft);
   font-weight: 600;
+  border-radius: var(--radius-pill);
 }
 .nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 0 4px 4px 0;
-  background: var(--accent);
-  animation: navBarIn 0.35s var(--ease-spring);
+  display: none;
 }
 .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
 .nav-item.active svg { color: var(--accent); }

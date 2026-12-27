@@ -174,7 +174,7 @@
   width: 112px;
   height: 92px;
   border-radius: 12px;
-  background: #DDE6EC;
+  background: #E4ECF4;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -187,7 +187,7 @@
   display: block;
 }
 html[data-theme="dark"] .panel-thumb {
-  background: #1B2B25;
+  background: #232A33;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 html[data-theme="dark"] .panel-thumb img {
@@ -408,11 +408,11 @@ html[data-theme="dark"] .panel-thumb img {
 .ba-bar {
   width: 48px;
   border-radius: 8px 8px 4px 4px;
-  background: #BCC5C0;
-  transition: height 0.8s var(--ease-out);
+  background: #94A3B8;
+  transition: height 0.55s var(--ease-out);
   min-height: 8px;
 }
-.ba-bar-after { background: var(--green); }
+.ba-bar-after { background: var(--teal); }
 .ba-lbl { font-size: 10.5px; color: var(--text-faint); text-align: center; line-height: 1.2; }
 
 .btn-pill-green {

@@ -207,12 +207,23 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMainChart();
   }
 
+  let lastStatusKey = '';
+  let lastOriginLoaded = null;
+
+  function setText(el, val) {
+    if (!el) return;
+    const s = String(val ?? '—');
+    if (el.textContent !== s) el.textContent = s;
+  }
+
   function renderStatus(s) {
     const origin = s.origin_filter || SG.getOrigin();
     const srcPill = document.getElementById('ov-source-pill');
     if (srcPill) {
-      srcPill.textContent = origin === 'simulated' ? 'Simulation · Demo' : origin === 'device' ? 'Live Device' : 'Replay';
-      srcPill.className = 'pill ' + (origin === 'device' ? 'pill-healthy' : origin === 'simulated' ? 'pill-info' : 'pill-warning');
+      const lbl = origin === 'simulated' ? 'Simulation' : origin === 'device' ? 'Live Device' : 'Replay';
+      setText(srcPill, lbl);
+      const cls = 'pill ' + (origin === 'device' ? 'pill-healthy' : origin === 'simulated' ? 'pill-info' : 'pill-warning');
+      if (srcPill.className !== cls) srcPill.className = cls;
     }
 
     let totalP = 0, totalE = 0, hasP = false, hasE = false;
@@ -326,7 +337,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    loadChart(origin);
+    const statusKey = `${origin}|${(s.panels && JSON.stringify(s.panels)) || ''}|${(s.robot && s.robot.state) || ''}`;
+    if (statusKey !== lastStatusKey || origin !== lastOriginLoaded) {
+      lastStatusKey = statusKey;
+      lastOriginLoaded = origin;
+      loadChart(origin);
+    }
   }
 
   // Metric tabs

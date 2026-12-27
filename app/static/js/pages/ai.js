@@ -1,10 +1,32 @@
 document.addEventListener('DOMContentLoaded', () => {
   async function load() {
-    const [evRes, mRes, dRes] = await Promise.all([
+    const [evRes, mRes, dRes, pRes] = await Promise.all([
       SG.api('/web-api/evidence'),
       SG.api('/web-api/ai/models'),
       SG.api('/web-api/ai/decisions'),
+      SG.api('/web-api/ai/pipeline-status'),
     ]);
+
+    const pEl = document.getElementById('ai-pipeline-status');
+    if (pEl && pRes.ok) {
+      const pipe = pRes.data.pipeline || {};
+      const mb = pRes.data.mobilenet_v3_small || {};
+      const deps = pipe.dependencies || {};
+      pEl.innerHTML = `<div class="grid-3">
+        <div class="glass-panel glass-panel-flat">
+          <strong>Classical OpenCV baseline</strong>
+          <div style="margin-top:8px"><span class="pill ${pipe.classical_opencv_ready ? 'pill-healthy' : 'pill-warning'}">${pipe.classical_opencv_ready ? 'Ready' : 'Optional deps missing'}</span></div>
+        </div>
+        <div class="glass-panel glass-panel-flat">
+          <strong>MobileNetV3-Small (CPU)</strong>
+          <div style="margin-top:8px"><span class="pill ${mb.ready ? 'pill-healthy' : 'pill-warning'}">${mb.ready ? 'Runtime ready' : 'Optional torch missing'}</span></div>
+        </div>
+        <div class="glass-panel glass-panel-flat">
+          <strong>Local packages</strong>
+          <div style="margin-top:6px;font-size:12px" class="muted">${Object.entries(deps).map(([k, v]) => `${SG.esc(k)}: ${v ? 'yes' : 'no'}`).join(' · ')}</div>
+        </div>
+      </div>`;
+    } else if (pEl) pEl.textContent = '—';
 
     const tbody = document.getElementById('ai-evidence-body');
     if (evRes.ok && (evRes.data.evidence || []).length) {
@@ -28,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
     } else {
-      tbody.innerHTML = '<tr><td colspan="7" class="muted">No stored evidence uploaded yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="muted">—</td></tr>';
     }
 
     const mEl = document.getElementById('ai-models-list');
@@ -85,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dec = res.data.decision;
     out.innerHTML = `<div class="glass-panel glass-panel-flat">
       <div class="kv-row"><span class="kv-key">Category</span><span class="kv-val">${SG.esc(dec.fault_category)}</span></div>
-      <div class="kv-row"><span class="kv-key">Recommended action</span><span class="kv-val"><span class="pill pill-accent">${SG.esc(dec.recommended_action)}</span></span></div>
+      <div class="kv-row"><span class="kv-key">Recommendation</span><span class="kv-val"><span class="pill pill-accent">${SG.esc(dec.recommendation_label || dec.recommended_action)}</span></span></div>
       <div class="kv-row"><span class="kv-key">Vision trusted</span><span class="kv-val">${dec.vision_trusted ? 'Yes' : 'No'}</span></div>
       <div class="kv-row"><span class="kv-key">Reason</span><span class="kv-val">${SG.esc(dec.reason)}</span></div>
       <div class="kv-row"><span class="kv-key">Physical actuation</span><span class="kv-val" style="color:var(--critical)">Unauthorized (false)</span></div>

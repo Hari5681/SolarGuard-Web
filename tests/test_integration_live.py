@@ -93,8 +93,18 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         csrf = self._login('admin_it', 'AdminPass!2026')
         hdr = {'X-CSRF-Token': csrf}
 
-        # Admin page accessible
-        self.assertEqual(self.client.get('/admin').status_code, 200)
+        # Consolidated settings & legacy /admin redirect
+        self.assertEqual(self.client.get('/settings').status_code, 200)
+        self.assertEqual(self.client.get('/admin').status_code, 302)
+
+        # v0.4 AI pipeline & statistical predictive endpoints
+        pipe = self.client.get('/web-api/ai/pipeline-status')
+        self.assertEqual(pipe.status_code, 200)
+        self.assertIn('mobilenet_v3_small', pipe.get_json())
+
+        pred = self.client.get('/web-api/analytics/predictive?origin=simulated')
+        self.assertEqual(pred.status_code, 200)
+        self.assertIn('SG-P01', pred.get_json()['panels'])
 
         # Create & run simulated gradual_dust with live ingestion
         sim = self.client.post('/web-api/simulation/runs', headers=hdr, json={
@@ -136,7 +146,7 @@ class LiveBackendIntegrationTests(unittest.TestCase):
     def test_viewer_role_restrictions(self):
         csrf = self._login('viewer_it', 'ViewerPass!2026')
         hdr = {'X-CSRF-Token': csrf}
-        self.assertEqual(self.client.get('/admin').status_code, 403)
+        self.assertEqual(self.client.get('/web-api/audit/security').status_code, 403)
         self.assertEqual(self.client.post('/web-api/maintenance', headers=hdr, json={'panel_id': 'SG-P01', 'description': 'nope'}).status_code, 403)
         self.assertEqual(self.client.post('/web-api/simulation/runs', headers=hdr, json={'scenario': 'healthy'}).status_code, 403)
 

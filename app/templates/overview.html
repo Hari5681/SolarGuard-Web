@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="ov-page">
-  <!-- Hero heading + range pills -->
   <div class="ov-heading-row reveal">
     <h2 class="ov-hero-title">Energy overview</h2>
     <div class="range-pills" role="group" aria-label="History window">
@@ -12,14 +11,14 @@
     <span class="pill pill-info" id="ov-source-pill" style="margin-left:auto">Source: simulated</span>
   </div>
 
-  <!-- Row 1: 4 visual KPI cards -->
+  <!-- Row 1: 4 key KPI cards -->
   <section class="kpi-row reveal reveal-1" aria-label="Key performance metrics">
     <div class="kpi-card kpi-card-hero">
       <div class="kpi-head">
-        <span class="kpi-icon-badge">
+        <span class="kpi-icon-badge" style="background:var(--blue-soft);color:var(--blue)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
         </span>
-        <span>Current power</span>
+        <span>Power generation</span>
       </div>
       <div class="kpi-body-row">
         <div class="kpi-big"><span id="m-total-power">—</span><span class="kpi-unit">W</span></div>
@@ -29,10 +28,10 @@
 
     <div class="kpi-card">
       <div class="kpi-head">
-        <span class="kpi-icon-plain">
+        <span class="kpi-icon-plain" style="color:var(--teal)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 18v-5M12 18V8M18 18v-8"/></svg>
         </span>
-        <span>Recorded energy</span>
+        <span>Energy generated</span>
       </div>
       <div class="kpi-big" style="margin-top:4px"><span id="m-total-energy">—</span><span class="kpi-unit">Wh</span></div>
       <div class="kpi-bars" id="m-energy-bars"></div>
@@ -40,7 +39,7 @@
 
     <div class="kpi-card">
       <div class="kpi-ring-wrap" style="margin:auto 0">
-        <svg class="kpi-ring" viewBox="0 0 80 80" aria-label="Array performance ring">
+        <svg class="kpi-ring" viewBox="0 0 80 80" aria-label="Relative solar performance">
           <circle class="kpi-ring-track" cx="40" cy="40" r="32"/>
           <circle class="kpi-ring-val" id="m-perf-ring" cx="40" cy="40" r="32"
                   stroke-dasharray="201.06" stroke-dashoffset="201.06" transform="rotate(-90 40 40)"/>
@@ -55,7 +54,7 @@
 
     <div class="kpi-card">
       <div class="kpi-head">
-        <span class="kpi-icon-plain" style="color:var(--green)">
+        <span class="kpi-icon-plain" style="color:var(--teal)">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
         </span>
         <span>System health</span>
@@ -69,19 +68,19 @@
     </div>
   </section>
 
-  <!-- Row 2: Panel monitoring -->
+  <!-- Row 2: P01–P03 Panel monitoring -->
   <section class="reveal reveal-2">
-    <h3 class="ov-sec-title">Panel monitoring</h3>
+    <h3 class="ov-sec-title">Solar panels</h3>
     <div class="panel-row">
       {% for pid, label in (('SG-P01', 'P01'), ('SG-P02', 'P02'), ('SG-P03', 'P03')) %}
-      <a href="/array" style="text-decoration:none;color:inherit" class="panel-card" data-panel-card="{{ pid }}">
+      <a href="/panels" style="text-decoration:none;color:inherit" class="panel-card" data-panel-card="{{ pid }}">
         <div class="panel-thumb">
           <img src="/static/img/solar-panel.jpg" alt="Solar panel {{ label }}" loading="lazy" id="pimg-{{ pid }}">
         </div>
         <div>
           <div class="panel-top">
             <span class="panel-id">{{ label }}</span>
-            <span class="pill" data-field="status-pill">No data</span>
+            <span class="pill" data-field="status-pill">—</span>
           </div>
           <div class="panel-metrics">
             <span class="panel-watts"><span data-field="power">—</span> W</span>
@@ -110,7 +109,7 @@
             <button type="button" data-metric-tab="energy_wh">Energy</button>
             <button type="button" data-metric-tab="voltage_v">Voltage</button>
             <button type="button" data-metric-tab="current_a">Current</button>
-            <button type="button" data-metric-tab="panel_temp_c">Temperature</button>
+            <button type="button" data-metric-tab="panel_temp_c">Temp</button>
           </div>
         </div>
         <div class="prod-chart-wrap" id="overview-power-chart">
@@ -122,40 +121,31 @@
         <div class="ops-head"><h4 class="ops-title">Robot &amp; warehouse</h4></div>
         <div class="rw-body">
           <div class="rw-map-box">
-            <svg viewBox="0 0 380 185" width="100%" role="img" aria-label="Illustrated three-panel site map">
-              <!-- Decorative minimal bushes -->
-              <circle cx="24" cy="30" r="14" fill="var(--map-bush)" opacity="0.55"/>
-              <circle cx="42" cy="158" r="16" fill="var(--map-bush)" opacity="0.55"/>
-              <circle cx="348" cy="32" r="13" fill="var(--map-bush)" opacity="0.5"/>
-              <circle cx="344" cy="154" r="15" fill="var(--map-bush)" opacity="0.5"/>
-              <!-- Supported aisle track -->
+            <svg viewBox="0 0 380 185" width="100%" role="img" aria-label="Three-panel site map">
               <path d="M 38 128 L 285 128 L 320 128" stroke="var(--map-road)" stroke-width="24" stroke-linecap="round" fill="none"/>
-              <path d="M 110 128 L 270 128" stroke="var(--green)" stroke-width="2" stroke-dasharray="6 6" class="energy-flow-path" opacity="0.7" fill="none"/>
-              <!-- 3 Panels -->
+              <path d="M 110 128 L 270 128" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 6" opacity="0.65" fill="none"/>
               <g>
-                <rect x="40" y="34" width="66" height="44" rx="5" fill="#2A5B84" stroke="#E2E8F0" stroke-width="2"/>
+                <rect x="40" y="34" width="66" height="44" rx="6" fill="#2B4C7E" stroke="#E2E8F0" stroke-width="1.8"/>
                 <path d="M62 34v44M84 34v44M40 56h66" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
                 <text x="73" y="95" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">P01</text>
 
-                <rect x="122" y="34" width="66" height="44" rx="5" fill="#2A5B84" stroke="#E2E8F0" stroke-width="2"/>
+                <rect x="122" y="34" width="66" height="44" rx="6" fill="#2B4C7E" stroke="#E2E8F0" stroke-width="1.8"/>
                 <path d="M144 34v44M166 34v44M122 56h66" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
                 <text x="155" y="95" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">P02</text>
 
-                <rect x="204" y="34" width="66" height="44" rx="5" fill="#2A5B84" stroke="#E2E8F0" stroke-width="2"/>
+                <rect x="204" y="34" width="66" height="44" rx="6" fill="#2B4C7E" stroke="#E2E8F0" stroke-width="1.8"/>
                 <path d="M226 34v44M248 34v44M204 56h66" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
                 <text x="237" y="95" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">P03</text>
               </g>
-              <!-- Warehouse Dock -->
               <g transform="translate(292, 86)">
                 <rect x="0" y="0" width="58" height="48" rx="8" fill="var(--card)" stroke="var(--divider-strong)" stroke-width="1.5"/>
-                <rect x="11" y="18" width="36" height="28" rx="3" fill="#3B4A54"/>
+                <rect x="11" y="18" width="36" height="28" rx="3" fill="#334155"/>
                 <path d="M0 14 L29 2 L58 14" fill="#64748B"/>
                 <text x="29" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">Dock</text>
               </g>
-              <!-- Gliding 4-wheel robot -->
               <g id="ov-robot-sprite" class="robot-group" transform="translate(250, 128)">
                 <rect x="-18" y="-11" width="36" height="20" rx="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
-                <rect x="-8" y="-8" width="16" height="9" rx="2" fill="#2EB86C"/>
+                <rect x="-8" y="-8" width="16" height="9" rx="2" fill="#1A73E8"/>
                 <circle cx="-11" cy="10" r="4.5" fill="#1E293B"/>
                 <circle cx="11" cy="10" r="4.5" fill="#1E293B"/>
               </g>
@@ -163,7 +153,7 @@
           </div>
           <div class="rw-stats">
             <div class="rw-stat-item">
-              <span class="rw-stat-icon" style="color:var(--green)">
+              <span class="rw-stat-icon" style="color:var(--teal)">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="4" y="9" width="10" height="6" rx="1" fill="currentColor"/><path d="M22 11v2"/></svg>
               </span>
               <div>
@@ -177,7 +167,7 @@
               </span>
               <div style="flex:1">
                 <div class="rw-stat-label">Mission</div>
-                <div class="rw-stat-val" id="ov-r-mission">Unknown</div>
+                <div class="rw-stat-val" id="ov-r-mission">—</div>
                 <div class="prog-track" style="margin-top:6px"><div class="prog-fill" id="ov-r-prog" style="width:0%"></div></div>
               </div>
             </div>
@@ -187,7 +177,7 @@
               </span>
               <div>
                 <div class="rw-stat-label">Dock status</div>
-                <div class="rw-stat-val" id="ov-d-status">Unknown</div>
+                <div class="rw-stat-val" id="ov-d-status">—</div>
               </div>
             </div>
           </div>
@@ -201,15 +191,15 @@
     <h3 class="ov-sec-title">Inspection &amp; maintenance</h3>
     <div class="maint-row">
       <div class="maint-card">
-        <h4 class="maint-title">AI evidence</h4>
+        <h4 class="maint-title">AI inspection</h4>
         <div class="ai-ev-split">
           <div class="ai-ev-thumb" id="ov-ai-thumb">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
           <div style="min-width:0">
-            <span class="pill pill-warning" id="ov-ai-badge" style="margin-bottom:6px">No trained model</span>
+            <span class="pill pill-warning" id="ov-ai-badge" style="margin-bottom:6px">Abstaining</span>
             <div style="font-size:12px;color:var(--text-muted);line-height:1.35;overflow-wrap:anywhere" id="ov-ai-text">
-              <strong>NO_TRAINED_VISION_MODEL_INSTALLED</strong><br>Awaiting labeled dataset.
+              <strong>NO_TRAINED_VISION_MODEL_INSTALLED</strong>
             </div>
           </div>
         </div>
@@ -217,30 +207,30 @@
 
       <div class="maint-card">
         <h4 class="maint-title">Cleaning queue <span class="pill pill-healthy" id="ov-cq-pill">Idle</span></h4>
-        <div style="font-size:12.5px;color:var(--text-muted)" id="ov-cq-sub">No active job</div>
+        <div style="font-size:12.5px;color:var(--text-muted)" id="ov-cq-sub">—</div>
         <div class="cq-stepper" id="ov-cq-stepper">
           <div class="cq-step"><span class="cq-dot"></span><span>Dispatch</span></div>
           <div class="cq-step"><span class="cq-dot"></span><span>Inspect</span></div>
           <div class="cq-step"><span class="cq-dot"></span><span>Clean</span></div>
           <div class="cq-step"><span class="cq-dot"></span><span>Return</span></div>
         </div>
-        <a class="btn btn-pill-green" href="/work-orders">View mission &rarr;</a>
+        <a class="btn btn-pill-green" href="/robot-cleaning">View mission &rarr;</a>
       </div>
 
       <div class="maint-card">
         <h4 class="maint-title">Faults <span class="pill pill-warning" id="ov-fault-pill">0 open</span></h4>
         <div>
-          <div style="font-size:12px;font-weight:700;margin-bottom:2px">Most recent alert</div>
-          <div style="font-size:12.5px;color:var(--text-muted)" id="ov-fault-text">No active alerts</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:2px">Latest alert</div>
+          <div style="font-size:12.5px;color:var(--text-muted)" id="ov-fault-text">—</div>
           <div class="faint" style="font-size:11px;margin-top:2px" id="ov-fault-time"></div>
         </div>
-        <a class="btn btn-pill-outline" href="/faults">Review &rarr;</a>
+        <a class="btn btn-pill-outline" href="/ai-faults">Review &rarr;</a>
       </div>
 
       <div class="maint-card">
         <h4 class="maint-title">Before / after</h4>
         <div class="ba-wrap" id="ov-ba-wrap">
-          <div class="faint" style="font-size:12px;text-align:center;margin:auto">No verified job yet</div>
+          <div class="faint" style="font-size:13px;text-align:center;margin:auto">—</div>
         </div>
       </div>
     </div>

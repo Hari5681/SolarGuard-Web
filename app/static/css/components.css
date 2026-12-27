@@ -124,7 +124,7 @@
 .segmented button.active {
   background: var(--accent);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(244, 123, 50, 0.32);
+  box-shadow: 0 2px 8px var(--accent-glow);
 }
 
 /* Buttons */
@@ -152,9 +152,9 @@
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(244, 123, 50, 0.26);
+  box-shadow: 0 2px 10px var(--accent-glow);
 }
-.btn-primary:hover:not(:disabled) { background: #E36B24; border-color: #E36B24; }
+.btn-primary:hover:not(:disabled) { background: var(--blue-bright); border-color: var(--blue-bright); }
 .btn-danger { border-color: rgba(239, 68, 68, 0.4); color: var(--critical); }
 .btn-danger:hover:not(:disabled) { background: var(--critical-soft); }
 .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-sm); }

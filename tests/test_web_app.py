@@ -45,12 +45,16 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         with locked_client.session_transaction() as sess:
             sess['sid'] = sid
 
-        for route in ('/', '/array', '/ai-inspection', '/robot-dock', '/work-orders', '/faults', '/simulation', '/analytics', '/settings'):
+        for route in ('/', '/panels', '/ai-faults', '/robot-cleaning', '/analytics', '/simulation', '/settings'):
             r = locked_client.get(route)
             self.assertEqual(r.status_code, 200, route)
             self.assertNotIn(b'secret-backend-bearer-12345', r.data)
+            self.assertEqual(r.data.count(b'class="nav-item'), 7, f'Expected 7 nav items on {route}')
 
-        self.assertEqual(locked_client.get('/admin').status_code, 403)
+        for old_route in ('/array', '/ai-inspection', '/faults', '/robot-dock', '/work-orders', '/admin'):
+            r_old = locked_client.get(old_route)
+            self.assertEqual(r_old.status_code, 302, old_route)
+
         post = locked_client.post('/web-api/maintenance', json={'panel_id': 'SG-P01', 'description': 'test'})
         self.assertEqual(post.status_code, 403)
         self.assertIn(b'CSRF', post.data)

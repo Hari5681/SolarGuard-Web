@@ -125,10 +125,16 @@ def energy_summary():
     return _forward('GET', '/api/v1/energy/summary', params=request.args.to_dict(flat=True))
 
 
+@proxy_bp.route('/analytics/predictive')
+@require_login
+def analytics_predictive():
+    return _forward('GET', '/api/v1/analytics/predictive', params=request.args.to_dict(flat=True))
+
+
 @proxy_bp.route('/ai/<subpath>')
 @require_login
 def ai_get(subpath):
-    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions'}
+    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status'}
     if subpath not in allowed:
         return jsonify({'error': 'Not found'}), 404
     return _forward('GET', f'/api/v1/ai/{subpath}', params=request.args.to_dict(flat=True))

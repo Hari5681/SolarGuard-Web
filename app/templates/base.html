@@ -4,13 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <meta name="theme-color" content="#1F8A4C">
+  <meta name="theme-color" content="#1A73E8">
   <title>{{ page_title or 'Overview' }} — SolarGuard AI</title>
   <script src="/static/js/theme-init.js"></script>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/layout.css">
   <link rel="stylesheet" href="/static/css/components.css">
@@ -18,86 +15,51 @@
   <link rel="stylesheet" href="/static/css/animations.css">
 </head>
 <body>
-  <div class="ambient-backdrop" aria-hidden="true">
-    <div class="ambient-orb ambient-orb-a"></div>
-    <div class="ambient-orb ambient-orb-b"></div>
-  </div>
-
   <div class="app-shell">
     <div class="sidebar-scrim" id="sidebar-scrim"></div>
     <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
       <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true" style="background:none;box-shadow:none;width:36px;height:36px">
-          <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-            <circle cx="15" cy="14" r="6" fill="#F5A623"/>
-            <path d="M15 3v3M15 22v2M4 14h3M23 14h2M7.2 6.2l2.1 2.1M22.8 6.2l-2.1 2.1" stroke="#F5A623" stroke-width="2" stroke-linecap="round"/>
-            <path d="M11 26c0-7 7-12 16-12 0 9-5 16-12 16-2.2 0-4-1.8-4-4Z" fill="#1F8A4C"/>
-            <path d="M13 28c4-5 8-8 13-11" stroke="#E5F3E9" stroke-width="1.6" stroke-linecap="round"/>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
           </svg>
         </span>
         <span class="brand-text">
-          <span class="brand-name" style="font-weight:800;font-size:16px">SolarGuard AI</span>
+          <span class="brand-name" style="font-weight:700;font-size:15.5px">SolarGuard AI</span>
+          <span class="brand-sub">Local Console</span>
         </span>
       </a>
 
-      <nav class="nav-scroll">
-        <div>
-          <div class="nav-group-title">Monitoring</div>
-          <a class="nav-item {{ 'active' if active_page == 'overview' }}" href="/">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-            <span class="nav-label">Overview</span>
-          </a>
-          <a class="nav-item {{ 'active' if active_page == 'array' }}" href="/array">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18M9 5v14M15 5v14"/></svg>
-            <span class="nav-label">Solar array</span>
-          </a>
-          <a class="nav-item {{ 'active' if active_page == 'ai' }}" href="/ai-inspection">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span class="nav-label">AI inspection</span>
-          </a>
-        </div>
-
-        <div>
-          <div class="nav-group-title">Automation</div>
-          <a class="nav-item {{ 'active' if active_page == 'robot' }}" href="/robot-dock">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="8" width="16" height="10" rx="2"/><path d="M12 4v4M8 13h.01M16 13h.01M7 18v2M17 18v2"/></svg>
-            <span class="nav-label">Robot &amp; dock</span>
-          </a>
-          <a class="nav-item {{ 'active' if active_page == 'orders' }}" href="/work-orders">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-            <span class="nav-label">Work orders</span>
-          </a>
-          <a class="nav-item {{ 'active' if active_page == 'faults' }}" href="/faults">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m12 3 9 16H3Z"/><path d="M12 9v4M12 17h.01"/></svg>
-            <span class="nav-label">Faults &amp; maintenance</span>
-          </a>
-        </div>
-
-        <div>
-          <div class="nav-group-title">Intelligence</div>
-          <a class="nav-item {{ 'active' if active_page == 'simulation' }}" href="/simulation">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span class="nav-label">Simulation lab</span>
-          </a>
-          <a class="nav-item {{ 'active' if active_page == 'analytics' }}" href="/analytics">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m7 15 4-4 4 3 5-7"/></svg>
-            <span class="nav-label">Analytics &amp; reports</span>
-          </a>
-        </div>
-
-        <div>
-          <div class="nav-group-title">System</div>
-          {% if current_user and current_user.role == 'admin' %}
-          <a class="nav-item {{ 'active' if active_page == 'admin' }}" href="/admin">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
-            <span class="nav-label">Administration</span>
-          </a>
-          {% endif %}
-          <a class="nav-item {{ 'active' if active_page == 'settings' }}" href="/settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-            <span class="nav-label">Settings</span>
-          </a>
-        </div>
+      <nav class="nav-scroll" style="gap:6px">
+        <a class="nav-item {{ 'active' if active_page == 'overview' }}" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a class="nav-item {{ 'active' if active_page == 'panels' }}" href="/panels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18M9 5v14M15 5v14"/></svg>
+          <span class="nav-label">Solar Panels</span>
+        </a>
+        <a class="nav-item {{ 'active' if active_page == 'ai_faults' }}" href="/ai-faults">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span class="nav-label">AI &amp; Faults</span>
+        </a>
+        <a class="nav-item {{ 'active' if active_page == 'robot_cleaning' }}" href="/robot-cleaning">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="8" width="16" height="10" rx="2"/><path d="M12 4v4M8 13h.01M16 13h.01M7 18v2M17 18v2"/></svg>
+          <span class="nav-label">Robot &amp; Cleaning</span>
+        </a>
+        <a class="nav-item {{ 'active' if active_page == 'analytics' }}" href="/analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m7 15 4-4 4 3 5-7"/></svg>
+          <span class="nav-label">Analytics &amp; Reports</span>
+        </a>
+        <a class="nav-item {{ 'active' if active_page == 'simulation' }}" href="/simulation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span class="nav-label">Simulation</span>
+        </a>
+        <a class="nav-item {{ 'active' if active_page == 'settings' }}" href="/settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span class="nav-label">Settings</span>
+        </a>
       </nav>
 
       {% if current_user %}
@@ -143,7 +105,7 @@
     </div>
   </div>
 
-  <!-- Slide-over detail/notification drawer -->
+  <!-- Slide-over detail drawer -->
   <div class="drawer-scrim" id="drawer-scrim"></div>
   <aside class="drawer" id="app-drawer" aria-label="Details drawer">
     <div class="drawer-header">
