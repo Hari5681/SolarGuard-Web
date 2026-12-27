@@ -14,7 +14,7 @@ def _safe_next(target):
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
-    if get_server_session():
+    if current_app.config.get('DISABLE_LOGIN') or get_server_session():
         return redirect(url_for('pages.overview'))
 
     error = None
@@ -62,4 +62,6 @@ def logout():
             client.request('POST', '/api/v1/auth/logout', token=rec['token'])
         except BackendUnavailableError:
             pass
+    if current_app.config.get('DISABLE_LOGIN'):
+        return redirect(url_for('pages.overview'))
     return redirect(url_for('auth.login'))

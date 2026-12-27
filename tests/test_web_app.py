@@ -10,16 +10,23 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         self.app = create_app({'TESTING': True, 'BACKEND_URL': 'http://127.0.0.1:1'})
         self.client = self.app.test_client()
 
-    def test_unauthenticated_redirects_and_api_returns_401(self):
-        resp = self.client.get('/')
+    def test_direct_dashboard_without_login_and_auth_opt_in(self):
+        # Default local mode opens Overview directly without redirecting to /login
+        r_direct = self.client.get('/')
+        self.assertEqual(r_direct.status_code, 200)
+        self.assertEqual(self.client.get('/login').status_code, 302)
+
+        # Opt-in login mode (DISABLE_LOGIN=False) still protects routes
+        locked = create_app({'TESTING': True, 'BACKEND_URL': 'http://127.0.0.1:1', 'DISABLE_LOGIN': False}).test_client()
+        resp = locked.get('/')
         self.assertEqual(resp.status_code, 302)
         self.assertIn('/login', resp.headers['Location'])
 
-        api = self.client.get('/web-api/status')
+        api = locked.get('/web-api/status')
         self.assertEqual(api.status_code, 401)
 
     def test_security_headers_and_login_page(self):
-        resp = self.client.get('/login')
+        resp = self.client.get('/')
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.headers['X-Content-Type-Options'], 'nosniff')
         self.assertEqual(resp.headers['X-Frame-Options'], 'DENY')
@@ -27,27 +34,24 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         self.assertEqual(resp.headers['Cache-Control'], 'no-store')
 
     def test_csrf_required_and_raw_token_not_leaked_in_html(self):
-        with self.client.session_transaction() as sess:
+        locked_app = create_app({'TESTING': True, 'BACKEND_URL': 'http://127.0.0.1:1', 'DISABLE_LOGIN': False})
+        locked_client = locked_app.test_client()
+        with locked_client.session_transaction() as sess:
             sess.clear()
-        with self.app.test_request_context():
-            # Create an opaque server-side session directly
+        with locked_app.test_request_context():
             from flask import session
-            rec = create_server_session('secret-backend-bearer-12345', 'USR-1', 'viewer1', 'viewer', '2099-01-01T00:00:00Z')
+            create_server_session('secret-backend-bearer-12345', 'USR-1', 'viewer1', 'viewer', '2099-01-01T00:00:00Z')
             sid = session['sid']
-        with self.client.session_transaction() as sess:
+        with locked_client.session_transaction() as sess:
             sess['sid'] = sid
 
-        # All standard pages render and NEVER leak backend bearer token
         for route in ('/', '/array', '/ai-inspection', '/robot-dock', '/work-orders', '/faults', '/simulation', '/analytics', '/settings'):
-            r = self.client.get(route)
+            r = locked_client.get(route)
             self.assertEqual(r.status_code, 200, route)
             self.assertNotIn(b'secret-backend-bearer-12345', r.data)
 
-        # Viewer is blocked from /admin
-        self.assertEqual(self.client.get('/admin').status_code, 403)
-
-        # Missing CSRF token on POST is denied (403)
-        post = self.client.post('/web-api/maintenance', json={'panel_id': 'SG-P01', 'description': 'test'})
+        self.assertEqual(locked_client.get('/admin').status_code, 403)
+        post = locked_client.post('/web-api/maintenance', json={'panel_id': 'SG-P01', 'description': 'test'})
         self.assertEqual(post.status_code, 403)
         self.assertIn(b'CSRF', post.data)
 

@@ -78,7 +78,7 @@ class LiveBackendIntegrationTests(unittest.TestCase):
 
     def setUp(self):
         clear_all_sessions()
-        self.app = create_app({'TESTING': True, 'BACKEND_URL': self.base_url})
+        self.app = create_app({'TESTING': True, 'BACKEND_URL': self.base_url, 'DISABLE_LOGIN': False})
         self.client = self.app.test_client()
 
     def _login(self, username, password):

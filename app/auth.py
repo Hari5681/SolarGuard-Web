@@ -44,17 +44,27 @@ def create_server_session(token, user_id, username, role, expires_at):
 
 
 def get_server_session():
+    from flask import current_app
     sid = session.get('sid')
-    if not sid:
-        return None
-    with _LOCK:
-        rec = _SESSIONS.get(sid)
-        if not rec:
-            return None
-        if dt.datetime.now(dt.timezone.utc) >= rec['expires_at']:
+    if sid:
+        with _LOCK:
+            rec = _SESSIONS.get(sid)
+            if rec and dt.datetime.now(dt.timezone.utc) < rec['expires_at']:
+                return dict(rec)
             _SESSIONS.pop(sid, None)
-            return None
-        return dict(rec)
+    # Direct localhost dashboard mode (no login page) when enabled via config
+    if current_app.config.get('DISABLE_LOGIN'):
+        if 'auto_csrf' not in session:
+            session['auto_csrf'] = secrets.token_urlsafe(24)
+        return {
+            'token': current_app.config.get('BACKEND_TOKEN', ''),
+            'user_id': 'local-direct',
+            'username': current_app.config.get('AUTO_USER_NAME', 'local-operator'),
+            'role': current_app.config.get('AUTO_USER_ROLE', 'admin'),
+            'csrf': session['auto_csrf'],
+            'expires_at': dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1),
+        }
+    return None
 
 
 def destroy_server_session():

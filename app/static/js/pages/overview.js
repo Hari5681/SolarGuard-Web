@@ -40,6 +40,57 @@ document.addEventListener('DOMContentLoaded', () => {
     el.innerHTML = `<svg viewBox="0 0 ${Math.max(w, slice.length * (bw + gap))} ${h}" width="100%" height="100%">${bars}</svg>`;
   }
 
+  function aggregateSeries(events) {
+    // Group interleaved per-panel readings into chronological timestamp buckets
+    // so Production/Sparkline show clean array-level totals (or means) without sawtooth jumps.
+    const buckets = new Map();
+    events.forEach((ev) => {
+      const rawTs = ev.source_ts || ev.event_time || ev.recorded_at || ev.ts || ev._recorded_at || '';
+      const key = rawTs ? String(rawTs).slice(0, 19) : `idx-${buckets.size}`;
+      if (!buckets.has(key)) buckets.set(key, { ts: rawTs, panels: new Map() });
+      const pid = ev.panel_id || ev.source_id || 'array';
+      buckets.get(key).panels.set(pid, ev);
+    });
+
+    const out = [];
+    Array.from(buckets.entries())
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+      .forEach(([, bucket]) => {
+        const list = Array.from(bucket.panels.values());
+        if (!list.length) return;
+        const sumField = (k) => {
+          const vals = list.map((x) => x[k]).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+          return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+        };
+        const avgField = (k) => {
+          const vals = list.map((x) => x[k]).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+          return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+        };
+        out.push({
+          ts: bucket.ts,
+          panel_count: list.length,
+          power_w: sumField('power_w'),
+          expected_power_w: sumField('expected_power_w'),
+          energy_wh: sumField('energy_wh'),
+          voltage_v: avgField('voltage_v'),
+          current_a: avgField('current_a'),
+          panel_temp_c: avgField('panel_temp_c'),
+        });
+      });
+    return out;
+  }
+
+  function formatShortTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return String(ts).slice(11, 16);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
   function renderMainChart() {
     const container = document.getElementById('overview-power-chart');
     if (!container) return;
@@ -50,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const pts = lastEvents.map((p) => ({
+      ts: p.ts,
       actual: p[activeMetric],
       expected: meta.expectedKey ? p[meta.expectedKey] : null,
     })).filter((x) => x.actual !== null && x.actual !== undefined);
@@ -61,23 +113,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const w = container.clientWidth || 560;
     const h = container.clientHeight || 220;
-    const pad = { top: 14, right: 16, bottom: 26, left: 42 };
+    const hasExpected = pts.some((p) => p.expected != null);
+    const pad = { top: 18, right: hasExpected ? 110 : 18, bottom: 28, left: 44 };
     const iw = Math.max(120, w - pad.left - pad.right);
     const ih = Math.max(80, h - pad.top - pad.bottom);
 
     const allVals = pts.flatMap((p) => [p.actual, p.expected]).filter((v) => v != null && Number.isFinite(v));
-    const maxV = Math.max(1, ...allVals) * 1.15;
+    const minRaw = Math.min(...allVals);
+    const maxRaw = Math.max(...allVals);
+    const minV = activeMetric === 'panel_temp_c' || activeMetric === 'voltage_v' ? Math.max(0, Math.floor(minRaw * 0.85)) : 0;
+    const maxV = Math.max(minV + 1, maxRaw * 1.14);
+    const span = maxV - minV;
     const xAt = (i) => pad.left + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
-    const yAt = (v) => pad.top + ih - (Math.max(0, v) / maxV) * ih;
+    const yAt = (v) => pad.top + ih - ((v - minV) / span) * ih;
 
     const aLine = pts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.actual).toFixed(1)}`);
     const eLine = pts.map((p, i) => (p.expected != null ? `${xAt(i).toFixed(1)},${yAt(p.expected).toFixed(1)}` : null)).filter(Boolean);
 
     const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
       const y = (pad.top + ih * (1 - f)).toFixed(1);
-      return `<line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="var(--chart-grid)" stroke-width="1"/>`
-        + `<text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" fill="var(--text-faint)" font-size="10.5">${(maxV * f).toFixed(meta.unit === 'Wh' ? 2 : 0)}</text>`;
+      const val = minV + span * f;
+      return `<line x1="${pad.left}" y1="${y}" x2="${pad.left + iw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="1"/>`
+        + `<text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" fill="var(--text-faint)" font-size="10.5">${val.toFixed(meta.unit === 'Wh' || meta.unit === 'A' ? 2 : 0)}</text>`;
     }).join('');
+
+    const tickCount = Math.min(5, pts.length);
+    const xTicks = [];
+    for (let t = 0; t < tickCount; t++) {
+      const idx = tickCount === 1 ? 0 : Math.round((t / (tickCount - 1)) * (pts.length - 1));
+      const lbl = formatShortTime(pts[idx].ts);
+      if (lbl) {
+        xTicks.push(`<text x="${xAt(idx).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="var(--text-faint)" font-size="10.5">${lbl}</text>`);
+      }
+    }
+
+    const latestActual = pts[pts.length - 1].actual;
+    const latestExpected = [...pts].reverse().find((p) => p.expected != null)?.expected;
+    const legendX = pad.left + iw + 12;
+    const legend = hasExpected ? `
+      <g transform="translate(${legendX}, ${pad.top + 18})" font-size="11">
+        <line x1="0" y1="0" x2="14" y2="0" stroke="var(--green)" stroke-width="2.4" stroke-linecap="round"/>
+        <text x="19" y="4" fill="var(--text-muted)">Actual</text>
+        <text x="19" y="19" fill="var(--text)" font-weight="700">${SG.fmtNum(latestActual, 1)} ${meta.unit}</text>
+        <line x1="0" y1="38" x2="14" y2="38" stroke="var(--expected-line)" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <text x="19" y="42" fill="var(--text-muted)">Expected</text>
+        <text x="19" y="57" fill="var(--text)" font-weight="700">${latestExpected != null ? SG.fmtNum(latestExpected, 1) + ' ' + meta.unit : '—'}</text>
+      </g>` : '';
 
     const firstX = aLine[0].split(',')[0];
     const lastPt = aLine[aLine.length - 1].split(',');
@@ -88,11 +169,12 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
       <defs>
         <linearGradient id="ovEcoGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--green)" stop-opacity="0.34"/>
+          <stop offset="0%" stop-color="var(--green)" stop-opacity="0.30"/>
           <stop offset="100%" stop-color="var(--green)" stop-opacity="0.02"/>
         </linearGradient>
       </defs>
       ${grid}
+      ${xTicks.join('')}
       ${area}
       ${eLine.length > 1 ? `<polyline points="${eLine.join(' ')}" fill="none" stroke="var(--expected-line)" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.88"/>` : ''}
       ${aLine.length > 1 ? `<polyline class="chart-line-draw" points="${aLine.join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>` : ''}
@@ -101,17 +183,25 @@ document.addEventListener('DOMContentLoaded', () => {
         <animate attributeName="opacity" values="0.7;0;0.7" dur="2.2s" repeatCount="indefinite"/>
       </circle>
       <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="4" fill="var(--green)"/>
+      ${legend}
     </svg>`;
   }
 
   async function loadChart(origin) {
-    const res = await SG.api(`/web-api/history?type=panel.telemetry&origin=${encodeURIComponent(origin)}&limit=${historyLimit}`);
+    const fetchLimit = Math.max(90, historyLimit * 3);
+    const res = await SG.api(`/web-api/history?type=panel.telemetry&origin=${encodeURIComponent(origin)}&limit=${fetchLimit}`);
     if (!res.ok) { lastEvents = []; renderMainChart(); return; }
-    lastEvents = (res.data.events || []).slice().reverse().map((row) => {
-      try { return JSON.parse(row.payload); } catch { return null; }
+    const raw = (res.data.events || []).slice().reverse().map((row) => {
+      try {
+        const parsed = JSON.parse(row.payload);
+        parsed._recorded_at = row.event_time || row.recorded_at || row.ts || '';
+        return parsed;
+      } catch { return null; }
     }).filter((x) => x && x.quality === 'valid');
 
-    // Update KPI sparkline & energy mini-bars from real observations
+    lastEvents = aggregateSeries(raw).slice(-historyLimit);
+
+    // Update KPI sparkline & energy mini-bars from aggregated array observations
     renderSparkline(document.getElementById('m-power-spark'), lastEvents.slice(-18).map((x) => Number(x.power_w) || 0));
     renderMiniBars(document.getElementById('m-energy-bars'), lastEvents.slice(-14).map((x) => Number(x.power_w) || 0));
     renderMainChart();

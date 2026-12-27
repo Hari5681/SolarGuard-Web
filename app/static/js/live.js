@@ -94,6 +94,9 @@ window.SGLive = (function () {
   window.addEventListener('sg:origin-change', (e) => {
     startSSE(e.detail.origin);
   });
+  window.addEventListener('beforeunload', () => {
+    stop();
+  });
 
   return { startSSE, fetchOnce, subscribe, stop, setConnBadge };
 })();
