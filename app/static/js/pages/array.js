@@ -1,0 +1,55 @@
+document.addEventListener('DOMContentLoaded', () => {
+  async function load() {
+    const origin = SG.getOrigin();
+    const [stRes, histRes] = await Promise.all([
+      SG.api(`/web-api/status?origin=${encodeURIComponent(origin)}`),
+      SG.api(`/web-api/history?type=panel.telemetry&origin=${encodeURIComponent(origin)}&limit=40`),
+    ]);
+    if (stRes.ok) {
+      const s = stRes.data;
+      ['SG-P01', 'SG-P02', 'SG-P03'].forEach((pid) => {
+        const p = (s.panels || {})[pid];
+        const conn = ((s.connectivity || {}).panels || {})[pid] || { status: 'offline' };
+        const el = document.getElementById(`array-panel-${pid}`);
+        if (!el) return;
+        if (!p) {
+          el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><strong>No ${origin} telemetry for ${pid}</strong>Waiting for observations from backend.</div>`;
+          return;
+        }
+        el.innerHTML = `
+          <div>
+            <div class="kv-row"><span class="kv-key">Connectivity</span><span class="kv-val"><span class="pill ${conn.status === 'online' ? 'pill-healthy' : conn.status === 'stale' ? 'pill-warning' : 'pill-critical'}">${conn.status}</span></span></div>
+            <div class="kv-row"><span class="kv-key">Voltage</span><span class="kv-val">${SG.fmtNum(p.voltage_v, 3)} V</span></div>
+            <div class="kv-row"><span class="kv-key">Current</span><span class="kv-val">${SG.fmtNum(p.current_a, 4)} A</span></div>
+            <div class="kv-row"><span class="kv-key">Power</span><span class="kv-val">${SG.fmtNum(p.power_w, 3)} W</span></div>
+            <div class="kv-row"><span class="kv-key">Expected power</span><span class="kv-val">${SG.fmtNum(p.expected_power_w, 3)} W</span></div>
+          </div>
+          <div>
+            <div class="kv-row"><span class="kv-key">Accumulated energy</span><span class="kv-val">${SG.fmtNum(p.energy_wh, 4)} Wh</span></div>
+            <div class="kv-row"><span class="kv-key">Panel temperature</span><span class="kv-val">${p.panel_temp_c != null ? SG.fmtNum(p.panel_temp_c, 2) + ' °C' : 'Unavailable'}</span></div>
+            <div class="kv-row"><span class="kv-key">Light reference</span><span class="kv-val">${SG.fmtNum(p.reference_light_value, 3)} (${SG.esc(p.reference_light_unit || 'unit unknown')})</span></div>
+            <div class="kv-row"><span class="kv-key">Quality / Calibration</span><span class="kv-val">${SG.esc(p.quality)} · ${SG.esc(p.calibration_id || 'Unknown')}</span></div>
+            <div class="kv-row"><span class="kv-key">Received at</span><span class="kv-val">${SG.fmtTime(p.received_at)}</span></div>
+          </div>`;
+      });
+    }
+    const tbody = document.getElementById('array-history-body');
+    if (histRes.ok && (histRes.data.events || []).length) {
+      tbody.innerHTML = histRes.data.events.map((row) => {
+        const p = JSON.parse(row.payload);
+        return `<tr>
+          <td>${SG.fmtTime(row.received_at)}</td><td><strong>${SG.esc(p.panel_id)}</strong></td>
+          <td>${SG.fmtNum(p.voltage_v, 2)}</td><td>${SG.fmtNum(p.current_a, 3)}</td>
+          <td>${SG.fmtNum(p.power_w, 2)}</td><td>${SG.fmtNum(p.expected_power_w, 2)}</td>
+          <td>${p.panel_temp_c != null ? SG.fmtNum(p.panel_temp_c, 1) + '°C' : '—'}</td>
+          <td><span class="pill ${p.quality === 'valid' ? 'pill-healthy' : 'pill-warning'}">${SG.esc(p.quality)}</span></td>
+        </tr>`;
+      }).join('');
+    } else {
+      tbody.innerHTML = '<tr><td colspan="8" class="muted">No telemetry records for this origin.</td></tr>';
+    }
+  }
+  document.getElementById('array-refresh-btn')?.addEventListener('click', load);
+  window.addEventListener('sg:origin-change', load);
+  load();
+});

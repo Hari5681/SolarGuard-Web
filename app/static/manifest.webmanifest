@@ -1,0 +1,10 @@
+{
+  "name": "SolarGuard AI",
+  "short_name": "SolarGuard",
+  "description": "PV monitoring, visual verification, selective cleaning & simulation dashboard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10191F",
+  "theme_color": "#F47B32",
+  "icons": []
+}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="origin-banner" class="status-banner status-banner-info reveal" style="display:none"></div>
+
+<!-- Continuous borderless metric strip -->
+<section class="metric-strip reveal reveal-1" aria-label="Key live metrics">
+  <div class="metric-cell">
+    <span class="metric-label">Total power</span>
+    <div class="metric-value"><span id="m-total-power">—</span><span class="metric-unit">W</span></div>
+    <div class="metric-meta" id="m-power-meta">Waiting for telemetry…</div>
+  </div>
+  <div class="metric-cell">
+    <span class="metric-label">Accumulated energy</span>
+    <div class="metric-value"><span id="m-total-energy">—</span><span class="metric-unit">Wh</span></div>
+    <div class="metric-meta" id="m-energy-meta">Paired samples only</div>
+  </div>
+  <div class="metric-cell">
+    <span class="metric-label">Active faults</span>
+    <div class="metric-value"><span id="m-fault-count">0</span></div>
+    <div class="metric-meta" id="m-alarm-meta">No critical alarms</div>
+  </div>
+  <div class="metric-cell">
+    <span class="metric-label">Robot battery</span>
+    <div class="metric-value"><span id="m-robot-soc">—</span><span class="metric-unit">%</span></div>
+    <div class="metric-meta" id="m-robot-meta">Dock: Unknown</div>
+  </div>
+</section>
+
+<!-- Connected Panels SG-P01 .. SG-P03 -->
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Solar panels</h2>
+      <p class="section-subtitle">Canonical IDs SG-P01, SG-P02, SG-P03 · live observations from backend</p>
+    </div>
+    <a class="btn btn-sm" href="/array">Inspect array &rarr;</a>
+  </div>
+  <div class="grid-3" id="overview-panels">
+    {% for pid in ('SG-P01', 'SG-P02', 'SG-P03') %}
+    <div class="glass-panel" data-panel-card="{{ pid }}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <strong style="font-size:15px">{{ pid }}</strong>
+        <span class="pill" data-field="conn">Offline</span>
+      </div>
+      <div class="metric-value" style="font-size:28px;margin-bottom:10px">
+        <span data-field="power">—</span><span class="metric-unit">W</span>
+      </div>
+      <div class="kv-row"><span class="kv-key">Voltage / Current</span><span class="kv-val" data-field="vi">—</span></div>
+      <div class="kv-row"><span class="kv-key">Expected / Perf.</span><span class="kv-val" data-field="exp">—</span></div>
+      <div class="kv-row"><span class="kv-key">Temp / Quality</span><span class="kv-val" data-field="tq">—</span></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Actual vs Expected chart + Robot/Warehouse status -->
+<section class="section reveal reveal-3">
+  <div class="grid-2">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Actual vs expected power</h2>
+          <p class="section-subtitle">Recent panel.telemetry observations for selected origin</p>
+        </div>
+      </div>
+      <div class="chart-box" id="overview-power-chart">
+        <div class="skeleton" style="height:220px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Robot &amp; warehouse summary</h2>
+          <p class="section-subtitle">Independent safety &amp; charging interlocks</p>
+        </div>
+        <a class="btn btn-sm" href="/robot-dock">Topology &rarr;</a>
+      </div>
+      <div id="overview-robot-summary">
+        <div class="kv-row"><span class="kv-key">Robot state</span><span class="kv-val" id="ov-r-state">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Target panel</span><span class="kv-val" id="ov-r-target">None</span></div>
+        <div class="kv-row"><span class="kv-key">Position valid</span><span class="kv-val" id="ov-r-pos">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Dock contact</span><span class="kv-val" id="ov-d-contact">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Charge permission</span><span class="kv-val" id="ov-d-charge">Disabled</span></div>
+        <div class="kv-row"><span class="kv-key">Physical actuation</span><span class="kv-val" style="color:var(--critical)">Hard-disabled (403)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/pages/overview.js"></script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="grid-2">
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Appearance &amp; motion</h2><p class="section-subtitle">Stored locally in your browser</p></div></div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="field">
+          <label>Theme</label>
+          <div class="segmented" style="width:fit-content">
+            <button type="button" data-theme-btn="dark" onclick="SG.applyTheme('dark')">Dark</button>
+            <button type="button" data-theme-btn="light" onclick="SG.applyTheme('light')">Light</button>
+            <button type="button" data-theme-btn="system" onclick="SG.applyTheme('system')">System</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Animations</label>
+          <div class="segmented" style="width:fit-content">
+            <button type="button" id="motion-full-btn" onclick="SG.applyMotion('full')">Full</button>
+            <button type="button" id="motion-reduced-btn" onclick="SG.applyMotion('reduced')">Reduced</button>
+          </div>
+        </div>
+        <div class="field" style="max-width:280px">
+          <label for="tz-select">Display timezone</label>
+          <select class="select" id="tz-select">
+            <option value="">Browser local</option>
+            <option value="UTC">UTC</option>
+            <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Application &amp; connection</h2></div></div>
+      <div>
+        <div class="kv-row"><span class="kv-key">Web version</span><span class="kv-val">{{ app_version }} (Flask + Jinja2)</span></div>
+        <div class="kv-row"><span class="kv-key">Backend URL</span><span class="kv-val mono">{{ backend_url }}</span></div>
+        <div class="kv-row"><span class="kv-key">Backend health</span><span class="kv-val" id="set-health">Checking…</span></div>
+        <div class="kv-row"><span class="kv-key">Signed in as</span><span class="kv-val">{{ current_user.username if current_user else '—' }} ({{ current_user.role if current_user else '—' }})</span></div>
+        <div class="kv-row"><span class="kv-key">Hardware actuation</span><span class="kv-val" style="color:var(--critical)">Hard-disabled (403)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="/static/js/pages/settings.js"></script>
+{% endblock %}

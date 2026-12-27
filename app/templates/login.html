@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — SolarGuard AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/animations.css">
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-a"></div>
+    <div class="ambient-orb ambient-orb-b"></div>
+  </div>
+  <main class="login-page">
+    <div class="glass-panel glass-panel-flat login-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:26px">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg>
+        </span>
+        <div>
+          <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em">SolarGuard AI</div>
+          <div class="faint" style="font-size:12px">Engineering Operations Console</div>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="status-banner {{ 'status-banner-critical' if not backend_offline else '' }}" role="alert">
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form method="post" style="display:flex;flex-direction:column;gap:16px">
+        <div class="field">
+          <label for="username">Username</label>
+          <input class="input" id="username" name="username" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit" style="margin-top:6px;padding:11px">Sign in to dashboard</button>
+      </form>
+
+      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--divider);font-size:11.5px" class="faint">
+        Backend target: <span class="mono">{{ backend_url }}</span><br>
+        Physical motor &amp; charging actuation: <strong>hard-disabled (403)</strong>
+      </div>
+    </div>
+  </main>
+  <script>
+    const saved = localStorage.getItem('sg_theme') || 'dark';
+    const resolved = saved === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : saved;
+    document.documentElement.setAttribute('data-theme', resolved);
+  </script>
+</body>
+</html>

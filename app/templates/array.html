@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Channel diagnostics</h2>
+      <p class="section-subtitle">Voltage, current, power, energy, temperature, calibration &amp; timestamp quality</p>
+    </div>
+    <button class="btn btn-sm" id="array-refresh-btn">Refresh</button>
+  </div>
+  <div class="tabs" data-tabs>
+    <button class="tab-btn active" data-tab="SG-P01">SG-P01</button>
+    <button class="tab-btn" data-tab="SG-P02">SG-P02</button>
+    <button class="tab-btn" data-tab="SG-P03">SG-P03</button>
+  </div>
+  {% for pid in ('SG-P01', 'SG-P02', 'SG-P03') %}
+  <div class="tab-panel {{ 'active' if loop.first }}" data-tab-panel="{{ pid }}">
+    <div class="grid-2" id="array-panel-{{ pid }}">
+      <div class="skeleton" style="height:200px"></div>
+      <div class="skeleton" style="height:200px"></div>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div><h2 class="section-title">Recent telemetry history</h2><p class="section-subtitle">Latest backend records for selected origin</p></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Received</th><th>Panel</th><th>V</th><th>A</th><th>W</th><th>Expected</th><th>Temp</th><th>Quality</th></tr></thead>
+      <tbody id="array-history-body"><tr><td colspan="8" class="muted">Loading telemetry…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/array.js"></script>{% endblock %}

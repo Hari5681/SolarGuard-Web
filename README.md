@@ -1,20 +1,32 @@
-# SolarGuard Web
+# SolarGuard Web (Python Flask + Jinja2)
 
-**Status: historical prototype preserved; independent web implementation pending backend API review.**
+Minimal glassmorphism operations console for **SolarGuard AI**, built as a thin, secure same-origin **Python Flask + Jinja2 + custom CSS + modular vanilla JS** layer over the authoritative [SolarGuard-Backend](https://github.com/Hari5681/SolarGuard-Backend) REST API.
 
-This is the separate web client repository for the SolarGuard AI final-year project. The common backend is [SolarGuard-Backend](https://github.com/Hari5681/SolarGuard-Backend); the hardware and shared project contract remain in [SolarGuard-AI](https://github.com/Hari5681/SolarGuard-AI). The mobile client is [SolarGuard-Mobile](https://github.com/Hari5681/SolarGuard-Mobile).
+- **Local Desktop workspace:** `C:\Users\hari krishna\OneDrive\Desktop\SolarGuard-Web`
+- **Historical prototype preserved:** `prototype/` (untouched)
+- **No React / Next.js / Streamlit / fabricated telemetry** — every value displayed comes strictly from SolarGuard-Backend.
 
-## Source provenance
-`prototype/` contains the existing HTML/CSS/JavaScript/PWA proof-of-concept, copied from the public master repository's `software/frontend/` at commit [bb8fc64](https://github.com/Hari5681/SolarGuard-AI/commit/bb8fc64afa46e01eefa3771e56a6389405c8e98b). It is not a new or validated web release. The original source and its history remain in the master repository.
+## Features
+- **Auth & Security:** Named account login (`/login`), server-side opaque session store (raw backend bearer tokens NEVER sent to browser cookies or JS), CSRF protection on all mutations, role-gated `/admin`, strict CSP & security headers.
+- **Navigation (9 sections):** Overview, Solar array, AI inspection, Robot & dock (rail-less 3-panel + custom 4-wheel robot + warehouse topology), Work orders, Faults & maintenance, Simulation lab (all 15 scenarios, step/pause/resume/stop/reset, 4-policy benchmarks), Analytics & reports (CSV/PDF downloads), Administration, Settings.
+- **Design & Motion:** Dark (`#10191F`/`#1C2A35`/`#F4F6F7`), Light (`#F7F9FA`/`#E8EDF0`/`#14212B`), and System theme modes; `#F47B32` accent, teal healthy, red critical; frosted glass sidebar/topbar/drawers, ambient solar drift, staggered reveals, numeric odometer transitions, SVG line-draw & pulse charts, energy-flow dashes, robot glide driven by observed backend targets, full `prefers-reduced-motion` support + manual toggle.
+- **Real-time & PWA:** Authenticated fetch-based SSE (`/web-api/events/stream`) with graceful polling fallback & offline/stale detection; static-shell-only service worker (`sw.js`) that never caches private API responses.
+- **Safety:** `POST /web-api/command` forwards to backend and surfaces `403 HARDWARE_ACTUATION_DISABLED`.
 
-The prototype was originally served same-origin by the old localhost REST gateway. It uses relative API paths and the old local demo token flow. Loading it as static files alone does not provide a running monitoring application. Do not deploy it publicly; the newer v0.2 backend is being reviewed and migrated from the local Antigravity workspace. Adapt client integration only after that migration and contract verification.
+## Setup & Local Startup (Windows PowerShell)
+1. Start `SolarGuard-Backend` on `http://127.0.0.1:8765`.
+2. Run `SETUP_WINDOWS.bat` (creates `.venv` and installs `requirements.txt`).
+3. Run `START_WINDOWS.bat` and open **http://127.0.0.1:5000**.
 
-## Next phase
-- Review the published backend's API schema, authentication and role rules.
-- Build the responsive dashboard independently, consuming only the operator/client API.
-- Use a narrowly scoped same-origin development proxy if needed; never expose device credentials or put business logic in frontend code.
-- Show data provenance, quality, timestamps, connectivity, panel telemetry, inspection evidence, alarms, jobs, robot/dock status, recovery results, maintenance, history and reports.
-- Offline display must distinguish last-known values from live data. No offline queued physical actions.
-- Test accessibility, responsive layouts, authentication failures, stale data, and rejected commands. Physical actuation remains disabled.
+## Tests
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+- `tests/test_web_app.py` — Flask auth, CSRF, RBAC, headers, PWA static-only check.
+- `tests/test_integration_live.py` — End-to-end against an isolated live `SolarGuard-Backend` subprocess (simulation, origin separation, maintenance tickets, CSV/PDF, `403 HARDWARE_ACTUATION_DISABLED`, viewer role restrictions, logout).
 
-No credentials, actual private images, databases or generated measurements are included. No new web tests or hardware results are claimed. Backend work remains first.
+## Known Limitations
+- Backend ships with `NO_TRAINED_VISION_MODEL_INSTALLED` (AI inspection faithfully abstains).
+- Evidence image uploads return `503 IMAGE_DECODER_UNAVAILABLE` if Pillow/OpenCV is not installed in the backend environment.
+- Localhost-only prototype; TLS reverse proxy required before LAN/mobile exposure.
+- Never commit `.env`, passwords, tokens, databases, or private images.

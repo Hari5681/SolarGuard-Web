@@ -1,0 +1,98 @@
+document.addEventListener('DOMContentLoaded', () => {
+  async function load() {
+    const [evRes, mRes, dRes] = await Promise.all([
+      SG.api('/web-api/evidence'),
+      SG.api('/web-api/ai/models'),
+      SG.api('/web-api/ai/decisions'),
+    ]);
+
+    const tbody = document.getElementById('ai-evidence-body');
+    if (evRes.ok && (evRes.data.evidence || []).length) {
+      tbody.innerHTML = evRes.data.evidence.map((e) => `<tr>
+        <td class="mono">${SG.esc(e.evidence_id)}</td>
+        <td>${SG.esc(e.panel_id)}</td>
+        <td>${SG.esc(e.data_origin)}</td>
+        <td><span class="pill ${e.quality === 'valid' ? 'pill-healthy' : 'pill-warning'}">${SG.esc(e.quality)}</span></td>
+        <td>${SG.esc(e.vision_class || 'unknown')}</td>
+        <td>${e.reviewed_by ? SG.esc(e.reviewed_by) : '<span class="faint">Pending</span>'}</td>
+        <td><button class="btn btn-sm" data-review-id="${SG.esc(e.evidence_id)}">Review</button></td>
+      </tr>`).join('');
+      tbody.querySelectorAll('[data-review-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const eid = btn.dataset.reviewId;
+          const r = await SG.api('/web-api/evidence/review', {
+            method: 'POST', json: { evidence_id: eid, vision_class: 'visible_soiling', quality: 'valid' },
+          });
+          if (r.ok) { SG.toast('Evidence reviewed', 'healthy'); load(); }
+          else SG.toast(r.data.error || 'Review failed', 'critical');
+        });
+      });
+    } else {
+      tbody.innerHTML = '<tr><td colspan="7" class="muted">No stored evidence uploaded yet.</td></tr>';
+    }
+
+    const mEl = document.getElementById('ai-models-list');
+    if (mRes.ok && (mRes.data.models || []).length) {
+      mEl.innerHTML = mRes.data.models.map((m) => `
+        <div class="kv-row">
+          <span class="kv-key"><strong>${SG.esc(m.model_id)}</strong> (${SG.esc(m.version)})</span>
+          <span class="kv-val"><span class="pill ${m.status === 'evaluated' ? 'pill-healthy' : 'pill-warning'}">${SG.esc(m.status)}</span></span>
+        </div>`).join('');
+    } else mEl.textContent = 'No models registered.';
+
+    const dEl = document.getElementById('ai-decisions-list');
+    if (dRes.ok && (dRes.data.decisions || []).length) {
+      dEl.innerHTML = dRes.data.decisions.slice(0, 8).map((d) => `
+        <div class="kv-row">
+          <span class="kv-key">${SG.esc(d.panel_id)} · ${SG.esc(d.fault_category)}</span>
+          <span class="kv-val"><span class="pill">${SG.esc(d.recommended_action)}</span></span>
+        </div>`).join('');
+    } else dEl.textContent = 'No fusion decisions recorded yet.';
+  }
+
+  document.getElementById('evidence-upload-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = document.getElementById('ev-file').files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('panel_id', document.getElementById('ev-panel').value);
+    fd.append('data_origin', document.getElementById('ev-origin').value);
+    fd.append('event_id', document.getElementById('ev-event').value);
+    fd.append('config_rev', document.getElementById('ev-cfg').value);
+    fd.append('file', file);
+    const res = await SG.api('/web-api/evidence/upload', { method: 'POST', body: fd });
+    if (res.ok) { SG.toast(`Uploaded ${res.data.evidence_id}`, 'healthy'); load(); }
+    else SG.toast(`HTTP ${res.status}: ${res.data.error || 'Upload rejected'}`, 'critical');
+  });
+
+  document.getElementById('ai-fuse-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await SG.api('/web-api/ai/fuse', {
+      method: 'POST',
+      json: {
+        panel_id: document.getElementById('fuse-panel').value,
+        origin: SG.getOrigin(),
+        evidence_id: document.getElementById('fuse-ev').value || null,
+        event_id: document.getElementById('fuse-event').value || null,
+        expected_config_rev: document.getElementById('fuse-cfg').value || null,
+      },
+    });
+    const out = document.getElementById('ai-fuse-result');
+    if (!res.ok) {
+      out.innerHTML = `<div class="status-banner status-banner-critical">${SG.esc(res.data.error || 'Fusion error')}</div>`;
+      return;
+    }
+    const dec = res.data.decision;
+    out.innerHTML = `<div class="glass-panel glass-panel-flat">
+      <div class="kv-row"><span class="kv-key">Category</span><span class="kv-val">${SG.esc(dec.fault_category)}</span></div>
+      <div class="kv-row"><span class="kv-key">Recommended action</span><span class="kv-val"><span class="pill pill-accent">${SG.esc(dec.recommended_action)}</span></span></div>
+      <div class="kv-row"><span class="kv-key">Vision trusted</span><span class="kv-val">${dec.vision_trusted ? 'Yes' : 'No'}</span></div>
+      <div class="kv-row"><span class="kv-key">Reason</span><span class="kv-val">${SG.esc(dec.reason)}</span></div>
+      <div class="kv-row"><span class="kv-key">Physical actuation</span><span class="kv-val" style="color:var(--critical)">Unauthorized (false)</span></div>
+    </div>`;
+    load();
+  });
+
+  document.getElementById('ai-refresh-btn')?.addEventListener('click', load);
+  load();
+});

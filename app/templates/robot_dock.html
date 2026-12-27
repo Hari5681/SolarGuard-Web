@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Site topology (rail-less layout)</h2>
+      <p class="section-subtitle">Three independent panels (SG-P01–SG-P03), custom 4-wheel robot &amp; separate warehouse dock</p>
+    </div>
+    <span class="pill pill-critical">Actuation hard-disabled (403)</span>
+  </div>
+  <div class="glass-panel glass-panel-flat topology-wrap">
+    <svg id="site-topology-svg" viewBox="0 0 760 270" width="100%" role="img" aria-label="SolarGuard rail-less site topology">
+      <!-- Panels SG-P01..SG-P03 -->
+      <g>
+        <rect x="60" y="34" width="140" height="72" rx="10" fill="var(--surface)" stroke="var(--divider-strong)" stroke-width="1.5"/>
+        <text x="130" y="70" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">SG-P01</text>
+        <text x="130" y="88" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-p1-sub">Unknown</text>
+
+        <rect x="240" y="34" width="140" height="72" rx="10" fill="var(--surface)" stroke="var(--divider-strong)" stroke-width="1.5"/>
+        <text x="310" y="70" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">SG-P02</text>
+        <text x="310" y="88" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-p2-sub">Unknown</text>
+
+        <rect x="420" y="34" width="140" height="72" rx="10" fill="var(--surface)" stroke="var(--divider-strong)" stroke-width="1.5"/>
+        <text x="490" y="70" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">SG-P03</text>
+        <text x="490" y="88" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-p3-sub">Unknown</text>
+      </g>
+
+      <!-- Supported aisle (no rails) -->
+      <line x1="60" y1="168" x2="660" y2="168" stroke="var(--divider-strong)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <text x="310" y="232" text-anchor="middle" fill="var(--text-faint)" font-size="11">Supported aisle — rail-less symbolic position (no GPS/SLAM coordinates reported)</text>
+
+      <!-- Energy flow dashed path -->
+      <path class="energy-flow-path" d="M 130 106 L 130 132 L 645 132 L 645 144" fill="none" stroke="var(--healthy)" stroke-width="1.4" opacity="0.45"/>
+
+      <!-- Warehouse / Dock -->
+      <g transform="translate(590, 128)">
+        <rect x="0" y="0" width="120" height="82" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" stroke-opacity="0.65"/>
+        <text x="60" y="34" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">Warehouse</text>
+        <text x="60" y="52" text-anchor="middle" fill="var(--text-faint)" font-size="10.5" id="topo-dock-sub">Dock: Unknown</text>
+      </g>
+
+      <!-- 4-wheel robot marker (glides strictly by observed backend target_panel/state) -->
+      <g id="topo-robot" class="robot-group" transform="translate(650, 168)">
+        <circle r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+        <circle r="10" fill="var(--accent)"/>
+        <text y="38" text-anchor="middle" fill="var(--text)" font-size="10.5" font-weight="600" id="topo-robot-label">Dock / Unknown</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Robot telemetry</h2></div></div>
+      <div id="robot-kv-list">
+        <div class="kv-row"><span class="kv-key">State</span><span class="kv-val" id="rb-state">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Target panel</span><span class="kv-val" id="rb-target">None</span></div>
+        <div class="kv-row"><span class="kv-key">Battery SOC</span><span class="kv-val" id="rb-soc">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Position valid</span><span class="kv-val" id="rb-pos">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Obstacle / E-stop</span><span class="kv-val" id="rb-safety">Unknown</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Warehouse &amp; charge safety</h2></div></div>
+      <div>
+        <div class="kv-row"><span class="kv-key">Contact confirmed</span><span class="kv-val" id="dk-contact">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Motion disabled</span><span class="kv-val" id="dk-motion">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Charge permission</span><span class="kv-val" id="dk-charge">Unknown</span></div>
+        <div class="kv-row"><span class="kv-key">Charger status</span><span class="kv-val" id="dk-status">Unknown</span></div>
+      </div>
+      <div style="margin-top:18px" class="row-actions">
+        <button class="btn btn-danger" id="test-cmd-block-btn" type="button">Test physical command block (403)</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/robot.js"></script>{% endblock %}
