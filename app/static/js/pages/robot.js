@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const prev = states.at(-1);
       if (prev?.state !== r.state || prev?.target_panel !== r.target_panel) states.push(r);
     }
+    if (key !== lastKey) return;
     if (states.length) el.replaceChildren(...states.slice(-6).map(r => {
       const label = document.createElement('span');
       label.className = 'pill pill-info';
@@ -46,9 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
     show('dk-contact', flag(d?.contact_confirmed,'Confirmed','Open'));
     show('dk-motion', flag(d?.motion_disabled,'Yes','No'));
     show('dk-charge', flag(d?.charge_allowed,'Allowed','Disabled'));
-    show('dk-status', d?.charger_status);
+    show('dk-status', d?.charger_status?.replaceAll('_',' ').toLowerCase());
     document.getElementById('topo-robot').setAttribute('visibility', s.atDock ? 'visible' : 'hidden');
-    show('topo-robot-label', s.atDock ? 'Robot docked' : 'Robot location unconfirmed');
+    show('topo-robot-label', s.atDock ? 'Dock confirmed' : 'Location unconfirmed');
   }
 
   SGLive.subscribe(render);

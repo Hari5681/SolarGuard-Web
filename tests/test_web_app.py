@@ -25,6 +25,15 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         api = locked.get('/web-api/status')
         self.assertEqual(api.status_code, 401)
 
+    def test_site_views_start_without_an_assumed_location(self):
+        for route, marker in [('/', 'ov-robot-sprite'), ('/robot-cleaning', 'topo-robot')]:
+            with self.subTest(route=route):
+                html = self.client.get(route).get_data(as_text=True)
+                self.assertIn(f'id="{marker}" visibility="hidden"', html)
+                self.assertEqual(html.count('id="rover"'), 1)
+                self.assertIn('class="rover-key"', html)
+                self.assertNotIn('test-cmd-block-btn', html)
+
     def test_security_headers_and_login_page(self):
         resp = self.client.get('/')
         self.assertEqual(resp.status_code, 200)

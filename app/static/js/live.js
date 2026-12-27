@@ -1,5 +1,6 @@
 /* Authenticated live status feed using fetch-based SSE with graceful polling fallback & offline detection */
 window.SGLive = (function () {
+  let lastSnapshot;
   let controller = null;
   let pollTimer = null;
   const listeners = new Set();
@@ -30,6 +31,10 @@ window.SGLive = (function () {
       status.connectivity?.robot?.status === 'online' && status.connectivity?.dock?.status === 'online';
     const links = Object.values(status.connectivity?.panels || {});
     if (links.length && links.every(link => link.status !== 'online')) setConnBadge('stale', 'last readings');
+    const key = JSON.stringify([status.panels, status.robot, status.dock, status.vision, status.simulation, status.faults,
+      links.map(link => link.status),status.connectivity?.robot?.status,status.connectivity?.dock?.status]);
+    if (key === lastSnapshot) return;
+    lastSnapshot = key;
     listeners.forEach((fn) => fn(status));
   }
 
@@ -57,7 +62,7 @@ window.SGLive = (function () {
 
   async function startSSE(origin) {
     stop();
-    await fetchOnce(origin);
+    if (!listeners.size) return;
     controller = new AbortController();
     try {
       const resp = await fetch(`/web-api/events/stream?interval=2&max_events=30&origin=${encodeURIComponent(origin)}`, {
@@ -77,15 +82,12 @@ window.SGLive = (function () {
         for (const chunk of parts) {
           const dataLine = chunk.split('\n').find((l) => l.startsWith('data: '));
           if (dataLine) {
-            try {
-              const payload = JSON.parse(dataLine.slice(6));
-              if (payload.offline) {
-                setConnBadge('offline');
-              } else {
-                setConnBadge('live');
-                emit(payload);
-              }
-            } catch { /* ignore malformed chunk */ }
+            let payload;
+            try { payload = JSON.parse(dataLine.slice(6)); }
+            catch { continue; }
+            if (payload.offline || payload.status >= 400) throw new Error('Stream unavailable');
+            setConnBadge('live');
+            emit(payload);
           }
         }
       }
@@ -96,6 +98,7 @@ window.SGLive = (function () {
     } catch (err) {
       if (err.name === 'AbortError') return;
       setConnBadge('offline');
+      await fetchOnce(SG.getOrigin());
       pollTimer = setInterval(() => fetchOnce(SG.getOrigin()), 4000);
     }
   }
@@ -105,8 +108,8 @@ window.SGLive = (function () {
     return () => listeners.delete(fn);
   }
 
-  window.addEventListener('sg:origin-change', (e) => {
-    window.location.reload();
+  window.addEventListener('storage', event => {
+    if (event.key === 'sg_origin') window.location.reload();
   });
   window.addEventListener('beforeunload', () => {
     stop();

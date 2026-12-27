@@ -1,4 +1,14 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const source = document.getElementById('ev-origin');
+  if (SG.getOrigin() === 'replay') {
+    source.closest('form').querySelectorAll('input,select,button').forEach(el => el.disabled = true);
+    source.add(new Option('Replay · read only','replay'));
+  }
+  if (SG.getOrigin() !== 'simulated') {
+    for (const id of ['ev-cfg','fuse-cfg']) document.getElementById(id).value = '';
+  }
+  source.value = SG.getOrigin();
+  source.disabled = true;
   const dialog = document.getElementById('review');
   const form = document.getElementById('review-form');
   const photo = document.getElementById('review-photo');
@@ -73,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('ai-model-banner').textContent = !mRes.ok ? 'Model registry unavailable' :
       mRes.data.models?.length ? 'See Models & Pipeline for evaluation status.' : 'No model registered. Review camera evidence manually.';
+    document.getElementById('ai-model-banner').classList.toggle('registry', Boolean(mRes.ok && mRes.data.models?.length));
     const mEl = document.getElementById('ai-models-list');
     if (mRes.ok && (mRes.data.models || []).length) {
       mEl.innerHTML = mRes.data.models.map((m) => `
@@ -83,8 +94,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else mEl.textContent = 'No models registered.';
 
     const dEl = document.getElementById('ai-decisions-list');
-    if (dRes.ok && (dRes.data.decisions || []).length) {
-      dEl.innerHTML = dRes.data.decisions.slice(0, 8).map((d) => `
+    const decisions = dRes.ok ? (dRes.data.decisions || []).filter(d => d.data_origin === SG.getOrigin()) : [];
+    if (decisions.length) {
+      dEl.innerHTML = decisions.slice(0, 8).map((d) => `
         <div class="kv-row">
           <span class="kv-key">${SG.esc(d.panel_id)} · ${SG.esc(d.fault_category)}</span>
           <span class="kv-val"><span class="pill">${SG.esc(d.recommended_action)}</span></span>

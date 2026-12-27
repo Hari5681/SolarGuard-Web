@@ -4,11 +4,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastEvents = [];
 
   const METRIC_META = {
-    power_w: { label: 'Production (W)', unit: 'W', expectedKey: 'expected_power_w' },
+    power_w: { label: 'Power output (W)', unit: 'W', expectedKey: 'expected_power_w' },
     energy_wh: { label: 'Energy (Wh)', unit: 'Wh', expectedKey: null },
-    voltage_v: { label: 'Voltage (V)', unit: 'V', expectedKey: null },
-    current_a: { label: 'Current (A)', unit: 'A', expectedKey: null },
-    panel_temp_c: { label: 'Temperature (°C)', unit: '°C', expectedKey: null },
+    voltage_v: { label: 'Mean voltage (V)', unit: 'V', expectedKey: null },
+    current_a: { label: 'Mean current (A)', unit: 'A', expectedKey: null },
+    panel_temp_c: { label: 'Mean temperature (°C)', unit: '°C', expectedKey: null },
   };
 
   function aggregateSeries(events) {
@@ -17,7 +17,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const buckets = new Map();
     events.forEach((ev) => {
       const rawTs = ev.source_time_utc || ev.event_time || ev.recorded_at || ev.ts || ev._recorded_at || '';
-      const key = rawTs ? String(rawTs).slice(0, 19) : `idx-${buckets.size}`;
+      const key = Date.parse(rawTs);
+      if (!Number.isFinite(key) || !['SG-P01','SG-P02','SG-P03'].includes(ev.panel_id)) return;
       if (!buckets.has(key)) buckets.set(key, { ts: rawTs, panels: new Map() });
       const pid = ev.panel_id || ev.source_id || 'array';
       buckets.get(key).panels.set(pid, ev);
@@ -25,17 +26,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const out = [];
     Array.from(buckets.entries())
-      .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+      .sort((a,b) => a[0]-b[0])
       .forEach(([, bucket]) => {
         const list = Array.from(bucket.panels.values());
         if (!list.length) return;
         const sumField = (k) => {
-          const vals = list.map((x) => x[k]).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
-          return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+          const vals = list.map(x => x.quality === 'valid' ? x[k] : null).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+          return vals.length === 3 ? vals.reduce((a, b) => a + b, 0) : null;
         };
         const avgField = (k) => {
-          const vals = list.map((x) => x[k]).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
-          return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+          const vals = list.map(x => x.quality === 'valid' ? x[k] : null).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+          return vals.length === 3 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
         };
         out.push({
           ts: bucket.ts,
@@ -51,110 +52,93 @@ document.addEventListener('DOMContentLoaded', () => {
     return out;
   }
 
-  function formatShortTime(ts) {
-    if (!ts) return '';
-    try {
-      const d = new Date(ts);
-      if (Number.isNaN(d.getTime())) return '';
-      return d.toLocaleTimeString([], { hour12:false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    } catch {
-      return '';
-    }
-  }
+  const plot = document.getElementById('overview-power-chart');
+  const fmtTime = new Intl.DateTimeFormat('en-GB', {timeStyle:'medium', timeZone:'UTC'});
+  const fmtDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', timeZone:'UTC'});
 
   function renderMainChart() {
-    const container = document.getElementById('overview-power-chart');
-    if (!container) return;
     const meta = METRIC_META[activeMetric];
     document.getElementById('prod-chart-title').textContent = meta.label;
-    if (!lastEvents.length) {
-      container.innerHTML = '<div class="empty-state"><strong>No telemetry series yet</strong>Run a simulation or connect ESP32 hardware.</div>';
+    const pts = lastEvents.map(p => ({
+      time: Date.parse(p.ts), actual: p[activeMetric], expected: p[meta.expectedKey]
+    }));
+    const values = pts.flatMap(p => [p.actual,p.expected]).filter(Number.isFinite);
+    plot.replaceChildren();
+    if (!values.length) {
+      plot.textContent = 'No complete array samples';
       return;
     }
-    const pts = lastEvents.map((p) => ({
-      ts: p.ts,
-      actual: p[activeMetric],
-      expected: meta.expectedKey ? p[meta.expectedKey] : null,
-    })).filter((x) => x.actual !== null && x.actual !== undefined);
-
-    if (!pts.length) {
-      container.innerHTML = '<div class="empty-state"><strong>No valid samples for metric</strong></div>';
-      return;
+    const width = plot.clientWidth, left = 48, right = width-32;
+    const top = 40, bottom = plot.clientHeight-32;
+    const lo = Math.min(...values), hi = Math.max(...values);
+    const margin = Math.max(.01, (hi-lo)*.15, Math.abs(hi)*.015);
+    const min = lo-margin, max = hi+margin;
+    const digits = Math.max(1,Math.ceil(-Math.log10((max-min)/4))+1);
+    const start = pts[0].time, end = pts.at(-1).time;
+    const x = p => left+(right-left)*(end===start ? .5 : (p.time-start)/(end-start));
+    const y = v => bottom-(bottom-top)*(v-min)/(max-min);
+    const intervals = pts.slice(1).map((p,i) => p.time-pts[i].time).sort((a,b)=>a-b);
+    const cadence = intervals[Math.floor((intervals.length-1)/2)];
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('width','100%');
+    svg.setAttribute('height','100%');
+    svg.setAttribute('aria-label',meta.label+' over time, UTC');
+    const grid = Array.from({length:5},(_,i) => {
+      const v = min+(max-min)*i/4;
+      return `<path d="M${left} ${y(v)}H${right}" stroke="var(--chart-grid)"/>
+        <text x="42" y="${y(v)+4}" text-anchor="end">${v.toFixed(digits)}</text>`;
+    });
+    const count = Math.min(pts.length,Math.max(2,Math.floor((right-left)/84)+1));
+    for (let i=0;i<count;i++) {
+      const t = start + (end-start)*i/Math.max(1,count-1);
+      const label = end-start >= 86400000 ? fmtDate.format(t) : fmtTime.format(t);
+      grid.push(`<text x="${x({time:t})}" y="${bottom+22}" text-anchor="middle">${label}</text>`);
     }
-
-    const w = container.clientWidth || 560;
-    const h = container.clientHeight || 220;
-    const hasExpected = pts.some((p) => p.expected != null);
-    const pad = { top: 18, right: hasExpected ? 110 : 18, bottom: 28, left: 44 };
-    const iw = Math.max(120, w - pad.left - pad.right);
-    const ih = Math.max(80, h - pad.top - pad.bottom);
-
-    const allVals = pts.flatMap((p) => [p.actual, p.expected]).filter((v) => v != null && Number.isFinite(v));
-    const minRaw = Math.min(...allVals);
-    const maxRaw = Math.max(...allVals);
-    const minV = activeMetric === "power_w" ? Math.max(0,minRaw - Math.max(.5,(maxRaw-minRaw)*.15)) : activeMetric === 'panel_temp_c' || activeMetric === 'voltage_v' ? Math.max(0, Math.floor(minRaw * 0.85)) : 0;
-    const maxV = Math.max(minV + 1, maxRaw * 1.14);
-    const span = maxV - minV;
-    const xAt = (i) => pad.left + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
-    const yAt = (v) => pad.top + ih - ((v - minV) / span) * ih;
-
-    const aLine = pts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.actual).toFixed(1)}`);
-    const eLine = pts.map((p, i) => (p.expected != null ? `${xAt(i).toFixed(1)},${yAt(p.expected).toFixed(1)}` : null)).filter(Boolean);
-
-    const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
-      const y = (pad.top + ih * (1 - f)).toFixed(1);
-      const val = minV + span * f;
-      return `<line x1="${pad.left}" y1="${y}" x2="${pad.left + iw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="1"/>`
-        + `<text x="${pad.left - 8}" y="${Number(y) + 4}" text-anchor="end" fill="var(--text-faint)" font-size="10.5">${val.toFixed(meta.unit === 'Wh' || meta.unit === 'A' ? 2 : 0)}</text>`;
-    }).join('');
-
-    const tickCount = Math.min(w < 450 ? 2 : 5, pts.length);
-    const xTicks = [];
-    for (let t = 0; t < tickCount; t++) {
-      const idx = tickCount === 1 ? 0 : Math.round((t / (tickCount - 1)) * (pts.length - 1));
-      const lbl = formatShortTime(pts[idx].ts);
-      if (lbl) {
-        xTicks.push(`<text x="${xAt(idx).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="var(--text-faint)" font-size="10.5">${lbl}</text>`);
+    function line(key,color,dash) {
+      return pts.map((p,i) => {
+        const v=p[key], prev=pts[i-1];
+        if (!Number.isFinite(v)) return '';
+        const segment = prev && Number.isFinite(prev[key]) && p.time-prev.time <= cadence*1.5
+          ? `<path d="M${x(prev)} ${y(prev[key])}L${x(p)} ${y(v)}" stroke="${color}" stroke-width="2" stroke-dasharray="${dash}"/>` : '';
+        return segment+`<circle cx="${x(p)}" cy="${y(v)}" r="${key==='actual'?3:1.5}" fill="${color}" stroke="var(--card)"/>`;
+      }).join('');
+    }
+    svg.innerHTML = grid.join('')+line('expected','var(--expected-line)','5 4')+line('actual','var(--accent)','none');
+    const legend = document.createElement('div');
+    legend.className = 'plot-key';
+    legend.innerHTML = '<span>Actual</span>'+(meta.expectedKey ? '<span>Expected</span>' : '')+' UTC';
+    const cursor = document.createElement('output');
+    cursor.hidden = true;
+    plot.append(svg,legend,cursor);
+    let index = pts.length-1;
+    function inspect(i) {
+      index = i;
+      const p = pts[i];
+      const reading = v => Number.isFinite(v) ? SG.fmtNum(v,meta.unit==='Wh'?3:2)+' '+meta.unit : '—';
+      cursor.textContent = new Date(p.time).toISOString().slice(0,19).replace('T',' ')+' UTC\nActual  '+reading(p.actual)
+        +(meta.expectedKey ? '\nExpected  '+reading(p.expected) : '');
+      cursor.hidden = false;
+      cursor.style.left = Math.max(0,Math.min(width-cursor.offsetWidth,x(p)-cursor.offsetWidth/2))+'px';
+    }
+    const point = event => {
+      const px = event.clientX-svg.getBoundingClientRect().left;
+      inspect(pts.reduce((best,p,i) => Math.abs(x(p)-px)<Math.abs(x(pts[best])-px)?i:best,0));
+    };
+    svg.onpointermove = svg.onpointerdown = point;
+    svg.onpointerleave = () => { cursor.hidden = true; };
+    svg.setAttribute('tabindex','0');
+    svg.onfocus = () => inspect(index);
+    svg.onblur = () => { cursor.hidden = true; };
+    svg.onkeydown = e => {
+      if (e.key==='Escape') cursor.hidden=true;
+      if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        inspect(Math.max(0,Math.min(pts.length-1,index+(e.key==='ArrowRight'?1:-1))));
       }
-    }
-
-    const latestActual = pts[pts.length - 1].actual;
-    const latestExpected = [...pts].reverse().find((p) => p.expected != null)?.expected;
-    const legendX = pad.left + iw + 12;
-    const legend = hasExpected ? `
-      <g transform="translate(${legendX}, ${pad.top + 18})" font-size="11">
-        <line x1="0" y1="0" x2="14" y2="0" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
-        <text x="19" y="4" fill="var(--text-muted)">Actual</text>
-        <text x="19" y="19" fill="var(--text)" font-weight="700">${SG.fmtNum(latestActual, 1)} ${meta.unit}</text>
-        <line x1="0" y1="38" x2="14" y2="38" stroke="var(--expected-line)" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <text x="19" y="42" fill="var(--text-muted)">Expected</text>
-        <text x="19" y="57" fill="var(--text)" font-weight="700">${latestExpected != null ? SG.fmtNum(latestExpected, 1) + ' ' + meta.unit : '—'}</text>
-      </g>` : '';
-
-    const firstX = aLine[0].split(',')[0];
-    const lastPt = aLine[aLine.length - 1].split(',');
-    const baseY = (pad.top + ih).toFixed(1);
-    const area = aLine.length > 1
-      ? `<path d="M ${aLine.join(' L ')} L ${lastPt[0]},${baseY} L ${firstX},${baseY} Z" fill="url(#ovEcoGrad)"/>` : '';
-
-    container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
-      <defs>
-        <linearGradient id="ovEcoGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.30"/>
-          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/>
-        </linearGradient>
-      </defs>
-      ${grid}
-      ${xTicks.join('')}
-      ${area}
-      ${eLine.length > 1 ? `<polyline points="${eLine.join(' ')}" fill="none" stroke="var(--expected-line)" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.88"/>` : ''}
-      ${aLine.length > 1 ? `<polyline  points="${aLine.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
-      <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="8" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.45">
-      </circle>
-      <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="4" fill="var(--accent)"/>
-      ${legend}
-    </svg>`;
+    };
   }
+
+  new ResizeObserver(() => { if (lastEvents.length) renderMainChart(); }).observe(plot);
 
   let run, request = 0;
   async function loadChart(origin) {
@@ -169,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
         parsed._recorded_at = row.event_time || row.recorded_at || row.ts || '';
         return parsed;
       } catch { return null; }
-    }).filter((x) => x && x.quality === 'valid' && x.data_origin === origin && (origin !== 'simulated' || (run && x.sim_run_id === run)));
+    }).filter((x) => x && x.data_origin === origin && (origin !== 'simulated' || (run && x.sim_run_id === run)));
 
     lastEvents = aggregateSeries(raw).slice(-historyLimit);
 
@@ -187,13 +171,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderStatus(s) {
     const origin = s.origin_filter || SG.getOrigin();
+    if (run !== s.activeRun) {
+      lastEvents = [];
+      renderMainChart();
+    }
     run = s.activeRun;
     const latest = Object.values(s.panels || {}).map(p => p?.received_at).filter(Boolean).sort().pop();
     setText(document.getElementById('snapshot'), latest ? 'Last received · ' + SG.fmtTime(latest) : 'No readings');
-    const v = s.vision;
+    const v = origin === 'simulated' && (!run || s.vision?.sim_run_id !== run) ? null : s.vision;
     setText(document.getElementById('ov-ai-badge'), v?.class?.replaceAll('_',' ') || 'No inspection');
     setText(document.getElementById('ov-ai-text'), [v?.panel_id, v?.model_version === 'SIM-FIXTURE-NO-MODEL' ? 'Simulation fixture' : v?.model_version].filter(Boolean).join(' · '));
-    let totalP = 0, totalE = 0, hasP = false, hasE = false;
+    let totalP = 0, totalE = 0, hasP = 0, hasE = 0;
 
     const perfList = [];
 
@@ -204,8 +192,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const pct = rel != null ? Number((rel * 100).toFixed(1)) : null;
       const isHealthy = p && p.quality === 'valid' && (rel === null || rel >= 0.80);
 
-      if (rel != null) perfList.push(rel);
+      if (rel != null && p.quality === "valid") perfList.push(rel);
 
+      setText(document.getElementById('topo-p'+pid.at(-1)+'-sub'), p?.power_w == null ? '—' : SG.fmtNum(p.power_w,2)+' W');
       const card = document.querySelector(`[data-panel-card="${pid}"]`);
       if (card) {
         const badge = card.querySelector('[data-field="status-pill"]');
@@ -225,33 +214,36 @@ document.addEventListener('DOMContentLoaded', () => {
         card.querySelector('[data-field="perf"]').textContent = pct != null ? `${pct}%` : '—';
         const bar = card.querySelector('[data-field="bar"]');
         bar.style.width = `${Math.max(0, Math.min(100, pct || 0))}%`;
-        bar.className = 'prog-fill' + (pct != null && pct < 50 ? ' crit' : pct != null && pct < 80 ? ' warn' : '');
+        bar.className = 'prog-fill' + (pct != null && pct < 80 ? ' warn' : '');
       }
-      if (p && p.power_w != null) { totalP += Number(p.power_w); hasP = true; }
-      if (p && p.energy_wh != null) { totalE += Number(p.energy_wh); hasE = true; }
+      if (p?.quality === 'valid' && p.power_w != null) { totalP += Number(p.power_w); hasP++; }
+      if (p?.quality === 'valid' && p.energy_wh != null) { totalE += Number(p.energy_wh); hasE++; }
     });
 
-    SGAnimate.animateValue(document.getElementById('m-total-power'), hasP ? totalP : null, 2);
-    SGAnimate.animateValue(document.getElementById('m-total-energy'), hasE ? totalE : null, 3);
+    SGAnimate.animateValue(document.getElementById('m-total-power'), hasP === 3 ? totalP : null, 2);
+    SGAnimate.animateValue(document.getElementById('m-total-energy'), hasE === 3 ? totalE : null, 3);
 
     // Performance ring
-    const avgPerf = perfList.length ? (perfList.reduce((a, b) => a + b, 0) / perfList.length) : null;
+    const avgPerf = perfList.length === 3 ? (perfList.reduce((a, b) => a + b, 0) / perfList.length) : null;
     setText(document.getElementById('m-perf-pct'), avgPerf == null ? '—' : SG.fmtNum(avgPerf*100,1)+'%');
     const r = s.robot;
     setText(document.getElementById('battery'), r?.battery_soc == null ? '—' : SG.fmtNum(r.battery_soc, 0)+'%');
-    setText(document.getElementById('ov-r-soc'), r?.target_panel);
-    setText(document.getElementById('ov-r-mission'), s.connectivity?.robot?.status === 'online' ? r?.state : s.connectivity?.robot?.status);
+    setText(document.getElementById('ov-target'), r?.target_panel || '—');
+    const robotLive = s.connectivity?.robot?.status === 'online';
+    setText(document.getElementById('ov-r-mission'), robotLive ? r?.state : r?.state ? r.state+' (last)' : '—');
     setText(document.getElementById('ov-d-status'), s.atDock ? 'Docked' : s.connectivity?.dock?.status === 'online' ? s.dock?.charger_status?.replaceAll('_',' ').toLowerCase() : s.connectivity?.dock?.status);
     const sprite = document.getElementById('ov-robot-sprite');
     sprite.setAttribute('visibility', s.atDock ? 'visible' : 'hidden');
-    sprite.setAttribute('transform', 'translate(321, 121)');
+    setText(document.getElementById('map-location'), s.atDock ? 'Dock confirmed' : 'Location unconfirmed');
 
     // Faults card
-    const faults = (s.faults || []).filter((f) => f.state !== 'resolved');
+    const faults = (s.faults || []).filter(f => f.state !== 'resolved').sort((a,b) =>
+      Number(b.severity === 'critical')-Number(a.severity === 'critical') || Date.parse(b.last_seen)-Date.parse(a.last_seen));
+    document.getElementById('ov-fault-pill').className = 'pill '+(!faults.length ? 'pill-healthy' : faults[0].severity === 'critical' ? 'pill-critical' : 'pill-warning');
     document.getElementById('ov-fault-pill').textContent = `${faults.length} open`;
     if (faults.length) {
       const latest = faults[0];
-      document.getElementById('ov-fault-text').textContent = `${latest.panel_id} — ${latest.code}`;
+      document.getElementById('ov-fault-text').textContent = `${latest.panel_id} — ${latest.code?.replaceAll('_',' ').toLowerCase()}`;
       document.getElementById('ov-fault-time').textContent = SG.fmtTime(latest.last_seen);
     } else {
       document.getElementById('ov-fault-text').textContent = 'No active alerts';
@@ -282,12 +274,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const bp = Math.round((j.before.power_w / j.before.expected_power_w) * 100);
         const ap = Math.round((j.after.power_w / j.after.expected_power_w) * 100);
         document.getElementById('ov-ba-wrap').innerHTML = `
-          <div class="ba-col"><span class="ba-pct">${bp}%</span><div class="ba-bar" style="height:${Math.max(12, bp * 0.7)}px"></div><span class="ba-lbl">Before<br>(sim)</span></div>
-          <div class="ba-col"><span class="ba-pct">${ap}%</span><div class="ba-bar ba-bar-after" style="height:${Math.max(12, ap * 0.7)}px"></div><span class="ba-lbl">After<br>(sim)</span></div>`;
+          <div class="ba-col"><span class="ba-pct">${bp}%</span><div class="ba-bar" style="height:${Math.max(0, bp * 0.7)}px"></div><span class="ba-lbl">Before<br>(sim)</span></div>
+          <div class="ba-col"><span class="ba-pct">${ap}%</span><div class="ba-bar ba-bar-after" style="height:${Math.max(0, ap * 0.7)}px"></div><span class="ba-lbl">After<br>(sim)</span></div>`;
       }
     }
 
-    const statusKey = `${origin}|${run}|${(s.panels && JSON.stringify(s.panels)) || ''}|${(s.robot && s.robot.state) || ''}`;
+    const statusKey = JSON.stringify([origin,run,Object.values(s.panels || {}).map(p => [p?.boot_id,p?.seq,p?.received_at])]);
     if (statusKey !== lastStatusKey || origin !== lastOriginLoaded) {
       lastStatusKey = statusKey;
       lastOriginLoaded = origin;
@@ -298,6 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Metric tabs
   document.querySelectorAll('[data-metric-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.metricTab === activeMetric) return;
       document.querySelectorAll('[data-metric-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       activeMetric = btn.dataset.metricTab;
       renderMainChart();
@@ -306,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('samples').addEventListener('change', e => {
     historyLimit = Number(e.target.value);
-    loadChart(SG.getOrigin());
+    if (lastOriginLoaded) loadChart(SG.getOrigin());
   });
 
   SGLive.subscribe(renderStatus);

@@ -10,35 +10,11 @@
         <span class="pill pill-info">Motors disabled</span>
       </div>
       <div class="glass-panel glass-panel-flat topology-wrap">
-        <svg id="site-topology-svg" viewBox="0 0 760 265" width="100%" role="img" aria-label="SolarGuard rail-less site topology">
-          {% for x in [125,295,465] %}
-          <g transform="translate({{ x }},64)" text-anchor="middle">
-            <path d="M0 25V49m-22 0h44" stroke="#738baa" stroke-width="7"/>
-            <g transform="skewX(-14)">
-              <rect x="-60" y="-35" width="120" height="70" rx="5" fill="#2379db"/>
-              <path d="M-30 -35v70M0 -35v70M30 -35v70M-60 -12h120M-60 12h120" stroke="#c3e4ff" stroke-width="2"/>
-            </g>
-            <text y="77" fill="var(--text)" font-size="20" font-weight="700">P0{{ loop.index }}</text>
-            <text y="101" fill="var(--text-muted)" font-size="18" id="topo-p{{ loop.index }}-sub">—</text>
-          </g>
-          {% endfor %}
-          <path d="M580 200V64l70-38 70 38v136Z" fill="var(--surface)" stroke="#7189a8" stroke-width="4"/>
-          <path d="M600 200V105h100v95" fill="#364b67"/>
-          <text x="650" y="85" text-anchor="middle" font-size="20" fill="var(--text)">Dock</text>
-          <g id="topo-robot" visibility="hidden" transform="translate(650,164)">
-            {% for x in [-39,25] %}{% for y in [-26,6] %}
-            <rect x="{{ x }}" y="{{ y }}" width="14" height="22" rx="5" fill="#172337" stroke="#8aa4c5"/>
-            {% endfor %}{% endfor %}
-            <rect x="-28" y="-30" width="56" height="60" rx="12" fill="#f0f7ff" stroke="#3476bc" stroke-width="3"/>
-            <rect x="-19" y="-16" width="38" height="14" rx="6" fill="#1477e8"/>
-            <circle cy="13" r="7" fill="#129f92"/>
-          </g>
-          <text x="380" y="242" text-anchor="middle" font-size="19" fill="var(--text-muted)" id="topo-robot-label">—</text>
-        </svg>
+        {% with compact=false %}{% include '_site_map.html' %}{% endwith %}
       </div>
-      <h3>Observed activity</h3>
+      <h3>Observed activity (UTC)</h3>
       <div id="activity">—</div>
-      <h3>Latest cleaning job</h3>
+      <h3>Cleaning result</h3>
       <div id="mission-summary" aria-live="polite">—</div>
     </section>
 

@@ -70,6 +70,5 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('faults-refresh-btn')?.addEventListener('click', load);
-  window.addEventListener('sg:origin-change', load);
   load();
 });

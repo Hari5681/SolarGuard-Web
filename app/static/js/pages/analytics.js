@@ -1,5 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   let sequence = 0;
+  const benchmarks = SG.getOrigin() === 'simulated' ? SG.api('/web-api/simulation/benchmarks') : null;
+  document.getElementById('an-bench-body').closest('.section').hidden = !benchmarks;
   async function load() {
     const id = ++sequence;
     const runId = document.getElementById('an-run')?.value;
@@ -12,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const [eRes, pRes, bRes] = await Promise.all([
       SG.api(`/web-api/energy/summary?origin=${encodeURIComponent(origin)}&bucket=${encodeURIComponent(bucket)}${filter}`),
       SG.api(`/web-api/analytics/predictive?origin=${encodeURIComponent(origin)}${filter}`),
-      SG.api('/web-api/simulation/benchmarks'),
+      benchmarks,
     ]);
 
     if (id !== sequence) return;
@@ -34,19 +36,44 @@ document.addEventListener('DOMContentLoaded', () => {
       const history = document.getElementById('an-history');
       history.replaceChildren();
       const series = d.series || [];
-      const max = Math.max(.01, ...series.map(x => x.avg_power_w));
+      const periods = [...new Set(series.map(x => x.bucket))].sort().slice(-24);
+      const max = Math.max(.01, ...series.map(x => x.avg_power_w).filter(Number.isFinite));
+      if (periods.length) {
+        const caption = document.createElement('small');
+        caption.textContent = 'Average power (W) · '+(periods.length === 1 ? periods[0] : periods[0]+' – '+periods.at(-1));
+        history.append(caption);
+      }
       for (const pid of ['SG-P01','SG-P02','SG-P03']) {
-        const points = series.filter(x => x.panel_id === pid).slice(-24);
-        if (!points.length) continue;
+        if (!periods.length) continue;
+        const points = new Map(series.filter(x => x.panel_id === pid).map(x => [x.bucket,x.avg_power_w]));
         const row = document.createElement('div');
-        row.className = 'period-bars';
-        row.append(pid);
-        points.forEach(x => {
-          const bar = document.createElement('span');
-          bar.title = x.bucket+' · '+x.avg_power_w+' W';
-          bar.style.height = (x.avg_power_w/max*42)+'px';
-          row.append(bar);
-        });
+        row.dataset.panel = pid;
+        row.append(pid.slice(-3));
+        if (periods.length === 1) {
+          row.className = 'period-summary';
+          const val = points.get(periods[0]);
+          const meter = document.createElement('meter');
+          meter.max = max;
+          meter.setAttribute('aria-label',pid+' average power in watts');
+          const label = document.createElement('strong');
+          if (Number.isFinite(val)) {
+            meter.value = val;
+            label.textContent = SG.fmtNum(val,2)+' W';
+          } else {
+            meter.style.visibility = 'hidden';
+            label.textContent = '—';
+          }
+          row.append(meter,label);
+        } else {
+          row.className = 'period-bars';
+          periods.forEach(period => {
+            const val = points.get(period);
+            const bar = document.createElement('span');
+            bar.title = period+' · '+(Number.isFinite(val) ? val+' W' : '—');
+            bar.style.height = Number.isFinite(val) ? (val/max*42)+'px' : '0';
+            row.append(bar);
+          });
+        }
         history.append(row);
       }
       grid.innerHTML = ['SG-P01', 'SG-P02', 'SG-P03'].map((pid) => {
@@ -89,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const tbody = document.getElementById('an-bench-body');
-    if (bRes.ok && (bRes.data.benchmarks || []).length) {
+    if (bRes?.ok && (bRes.data.benchmarks || []).length) {
       tbody.innerHTML = bRes.data.benchmarks.map((b) => `<tr>
         <td class="mono">${SG.esc(b.bench_id)}</td>
         <td>${SG.fmtTime(b.created_at)}</td>
@@ -102,6 +129,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   document.getElementById('an-bucket')?.addEventListener('change', load);
-  window.addEventListener('sg:origin-change', load);
   load();
 });

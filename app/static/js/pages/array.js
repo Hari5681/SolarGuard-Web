@@ -51,16 +51,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function renderHistory() {
     const rows = events.map(row => ({...row, reading: JSON.parse(row.payload)})).filter(row => row.reading.panel_id === selected && (SG.getOrigin() !== "simulated" || (run?.[selected] && row.reading.sim_run_id === run[selected])));
-    const values = rows.map(row => row.reading.power_w).filter(Number.isFinite).reverse();
     const graph = document.getElementById('panel-history');
     graph.replaceChildren();
-    const max = Math.max(0.01, ...values);
-    for (const value of values) {
+    graph.dataset.panel = selected;
+    const values = rows.map(row => row.reading.quality === 'valid' ? row.reading.power_w : null);
+    const max = Math.max(0.01, ...values.filter(Number.isFinite));
+    values.forEach((value,i) => {
       const bar = document.createElement('span');
-      bar.style.height = (100 * value / max)+'%';
-      bar.title = value+' W';
-      graph.append(bar);
-    }
+      bar.style.height = Number.isFinite(value) ? (100 * value / max)+'%' : '0';
+      bar.title = SG.fmtTime(rows[i].reading.source_time_utc)+' · '+(Number.isFinite(value) ? value+' W' : '—');
+      graph.prepend(bar);
+    });
     const tbody = document.getElementById('array-history-body');
     if (rows.length) {
       tbody.innerHTML = rows.map((row) => {
@@ -78,6 +79,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   document.getElementById('array-refresh-btn')?.addEventListener('click', load);
-  window.addEventListener('sg:origin-change', load);
   load();
 });

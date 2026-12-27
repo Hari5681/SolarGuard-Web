@@ -7,11 +7,11 @@ window.SG = (function () {
   }
   function setOrigin(origin) {
     if (!['device', 'simulated', 'replay'].includes(origin)) return;
+    if (origin === getOrigin()) return;
     localStorage.setItem('sg_origin', origin);
-    document.querySelectorAll('[data-origin-btn]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.originBtn === origin);
-    });
-    window.dispatchEvent(new CustomEvent('sg:origin-change', { detail: { origin } }));
+    // Retire all source-specific requests and visible data together.
+    document.querySelector('main')?.replaceChildren();
+    window.location.reload();
   }
 
   function applyTheme(mode) {
