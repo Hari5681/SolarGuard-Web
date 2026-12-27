@@ -1,67 +1,105 @@
-/* SolarGuard AI Design Tokens — Dark (#10191F/#1C2A35/#F4F6F7) & Light (#F7F9FA/#E8EDF0/#14212B) */
+/* SolarGuard AI Design Tokens — Crisp Eco-Green Daylight (Light default) & Deep Pine-Slate (Dark) */
 :root {
   --font-sans: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --accent: #F47B32;
-  --accent-soft: rgba(244, 123, 50, 0.14);
-  --accent-glow: rgba(244, 123, 50, 0.28);
-  --healthy: #14B8A6;
-  --healthy-soft: rgba(20, 184, 166, 0.14);
-  --warning: #F59E0B;
-  --warning-soft: rgba(245, 158, 11, 0.14);
-  --critical: #EF4444;
-  --critical-soft: rgba(239, 68, 68, 0.15);
-  --info: #38BDF8;
-  --info-soft: rgba(56, 189, 248, 0.14);
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  /* Brand & semantic */
+  --green: #1F8A4C;
+  --green-bright: #28A35B;
+  --green-soft: #E5F3E9;
+  --green-tint: rgba(31, 138, 76, 0.11);
+  --accent: #1F8A4C;
+  --accent-soft: #E5F3E9;
+  --accent-glow: rgba(31, 138, 76, 0.24);
+  --solar-orange: #F47B32;
+  --healthy: #1F8A4C;
+  --healthy-soft: #E5F3E9;
+  --warning: #D97706;
+  --warning-soft: #FEF3C7;
+  --critical: #DC2626;
+  --critical-soft: #FEE2E2;
+  --info: #2563EB;
+  --info-soft: #DBEAFE;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
   --radius-pill: 999px;
 
-  --sidebar-w: 248px;
+  --sidebar-w: 228px;
   --sidebar-collapsed-w: 72px;
-  --topbar-h: 64px;
+  --topbar-h: 60px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-theme="dark"], :root {
-  --bg: #10191F;
-  --surface: #1C2A35;
-  --surface-elevated: rgba(28, 42, 53, 0.72);
-  --surface-glass: rgba(22, 34, 43, 0.64);
-  --surface-hover: rgba(255, 255, 255, 0.045);
-  --text: #F4F6F7;
-  --text-muted: rgba(244, 246, 247, 0.64);
-  --text-faint: rgba(244, 246, 247, 0.42);
-  --divider: rgba(244, 246, 247, 0.085);
-  --divider-strong: rgba(244, 246, 247, 0.15);
-  --glass-border: rgba(244, 246, 247, 0.10);
-  --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.28);
-  --shadow-glow: 0 0 40px rgba(244, 123, 50, 0.10);
-  --chart-grid: rgba(244, 246, 247, 0.08);
-  --mesh-a: rgba(244, 123, 50, 0.09);
-  --mesh-b: rgba(20, 184, 166, 0.08);
-  color-scheme: dark;
+/* Light theme (default — matches clean daylight SolarGuard reference) */
+:root, html[data-theme="light"] {
+  --bg: #F3F6F4;
+  --surface: #EDF1EE;
+  --card: #FFFFFF;
+  --surface-elevated: rgba(255, 255, 255, 0.96);
+  --surface-glass: rgba(255, 255, 255, 0.90);
+  --surface-hover: rgba(20, 42, 30, 0.045);
+  --hero-card-bg: linear-gradient(135deg, #E8F5EC 0%, #F2F9F4 100%);
+  --hero-card-border: rgba(31, 138, 76, 0.16);
+  --text: #13221A;
+  --text-muted: #43574C;
+  --text-faint: #687B70;
+  --divider: rgba(19, 34, 26, 0.08);
+  --divider-strong: rgba(19, 34, 26, 0.14);
+  --glass-border: rgba(19, 34, 26, 0.08);
+  --shadow-card: 0 2px 10px rgba(19, 34, 26, 0.035), 0 1px 2px rgba(19, 34, 26, 0.04);
+  --shadow-soft: 0 10px 28px rgba(19, 34, 26, 0.08);
+  --chart-grid: rgba(19, 34, 26, 0.07);
+  --expected-line: #1E4E79;
+  --map-bg: linear-gradient(180deg, #EBF4E7 0%, #E0EEE0 100%);
+  --map-road: #DCE4DC;
+  --map-bush: #8DC284;
+  --mesh-a: rgba(31, 138, 76, 0.06);
+  --mesh-b: rgba(244, 123, 50, 0.05);
+  color-scheme: light;
 }
 
-html[data-theme="light"] {
-  --bg: #F7F9FA;
-  --surface: #E8EDF0;
-  --surface-elevated: rgba(255, 255, 255, 0.88);
-  --surface-glass: rgba(255, 255, 255, 0.84);
-  --surface-hover: rgba(20, 33, 43, 0.06);
-  --text: #14212B;
-  --text-muted: #3A4E5E;
-  --text-faint: #5A6E7D;
-  --divider: rgba(20, 33, 43, 0.11);
-  --divider-strong: rgba(20, 33, 43, 0.18);
-  --glass-border: rgba(20, 33, 43, 0.12);
-  --shadow-soft: 0 12px 32px rgba(20, 33, 43, 0.09);
-  --shadow-glow: 0 0 36px rgba(244, 123, 50, 0.08);
-  --chart-grid: rgba(20, 33, 43, 0.10);
-  --mesh-a: rgba(244, 123, 50, 0.09);
-  --mesh-b: rgba(20, 184, 166, 0.08);
-  color-scheme: light;
+/* Dark theme (deep pine-slate matching the eco-green brand) */
+html[data-theme="dark"] {
+  --bg: #0E1614;
+  --surface: #182521;
+  --card: #15211E;
+  --surface-elevated: rgba(21, 33, 30, 0.90);
+  --surface-glass: rgba(16, 26, 23, 0.86);
+  --surface-hover: rgba(255, 255, 255, 0.05);
+  --hero-card-bg: linear-gradient(135deg, rgba(31, 138, 76, 0.22) 0%, rgba(21, 33, 30, 0.92) 100%);
+  --hero-card-border: rgba(46, 184, 108, 0.28);
+  --green: #2EB86C;
+  --green-bright: #3FD482;
+  --green-soft: rgba(46, 184, 108, 0.16);
+  --green-tint: rgba(46, 184, 108, 0.14);
+  --accent: #2EB86C;
+  --accent-soft: rgba(46, 184, 108, 0.16);
+  --accent-glow: rgba(46, 184, 108, 0.28);
+  --healthy: #2EB86C;
+  --healthy-soft: rgba(46, 184, 108, 0.16);
+  --warning: #F59E0B;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --critical: #F87171;
+  --critical-soft: rgba(248, 113, 113, 0.16);
+  --info: #60A5FA;
+  --info-soft: rgba(96, 165, 250, 0.16);
+  --text: #F0F5F2;
+  --text-muted: rgba(240, 245, 242, 0.70);
+  --text-faint: rgba(240, 245, 242, 0.48);
+  --divider: rgba(240, 245, 242, 0.09);
+  --divider-strong: rgba(240, 245, 242, 0.16);
+  --glass-border: rgba(240, 245, 242, 0.10);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.22);
+  --shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.34);
+  --chart-grid: rgba(240, 245, 242, 0.08);
+  --expected-line: #60A5FA;
+  --map-bg: linear-gradient(180deg, #162620 0%, #12201B 100%);
+  --map-road: #20312B;
+  --map-bush: #265D3B;
+  --mesh-a: rgba(46, 184, 108, 0.09);
+  --mesh-b: rgba(244, 123, 50, 0.06);
+  color-scheme: dark;
 }

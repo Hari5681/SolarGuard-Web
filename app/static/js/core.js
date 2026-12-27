@@ -15,7 +15,7 @@ window.SG = (function () {
   }
 
   function applyTheme(mode) {
-    const chosen = mode || localStorage.getItem('sg_theme') || 'system';
+    const chosen = mode || localStorage.getItem('sg_theme') || 'light';
     localStorage.setItem('sg_theme', chosen);
     const resolved = chosen === 'system'
       ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
