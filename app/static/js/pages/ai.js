@@ -156,6 +156,126 @@ document.addEventListener('DOMContentLoaded', () => {
     load();
   });
 
-  document.getElementById('ai-refresh-btn')?.addEventListener('click', load);
+  // USB camera probe, capture, ROI, CPU inference & local dataset collection
+  let lastEvidenceId = null;
+
+  async function loadDatasetSummary() {
+    const out = document.getElementById('ds-summary-out');
+    if (!out) return;
+    const res = await SG.api('/web-api/ai/dataset/summary');
+    if (!res.ok) { out.textContent = '—'; return; }
+    const d = res.data;
+    const bal = Object.entries(d.class_balance || {}).map(([k, v]) => `${SG.esc(k.replaceAll('_', ' '))}: <strong>${v}</strong>`).join(' · ');
+    out.innerHTML = `<div class="row-actions" style="margin-bottom:6px">
+      <span class="pill pill-info">${d.total_items} samples</span>
+      <span class="pill ${d.ready_for_grouped_split ? 'pill-healthy' : 'pill-warning'}">${d.distinct_session_scene_pairs} groups (${d.ready_for_grouped_split ? 'split ready' : 'need ≥3'})</span>
+      <span class="pill ${d.valid ? 'pill-healthy' : 'pill-critical'}">${d.valid ? 'no leakage / dupes' : 'validation issues'}</span>
+    </div><div style="font-size:12px" class="muted">${bal}</div>`;
+  }
+
+  document.getElementById('cam-probe-btn')?.addEventListener('click', async () => {
+    const pill = document.getElementById('cam-status-pill');
+    if (pill) { pill.className = 'pill'; pill.textContent = 'Probing…'; }
+    const res = await SG.api('/web-api/ai/cameras');
+    if (!res.ok || !res.data.ok) {
+      if (pill) { pill.className = 'pill pill-warning'; pill.textContent = res.data?.reason || 'OpenCV unavailable'; }
+      return;
+    }
+    const cams = res.data.cameras || [];
+    if (!cams.length) {
+      if (pill) { pill.className = 'pill pill-warning'; pill.textContent = 'No camera detected'; }
+    } else {
+      const c = cams[0];
+      if (pill) { pill.className = 'pill pill-healthy'; pill.textContent = `Camera #${c.index} (${c.width}×${c.height})`; }
+    }
+  });
+
+  document.getElementById('cam-capture-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rx = document.getElementById('roi-x').value;
+    const ry = document.getElementById('roi-y').value;
+    const rw = document.getElementById('roi-w').value;
+    const rh = document.getElementById('roi-h').value;
+    const roi = (rw && rh) ? { x: Number(rx || 0), y: Number(ry || 0), w: Number(rw), h: Number(rh) } : null;
+    const panel_id = document.getElementById('cam-panel').value;
+    const res = await SG.api('/web-api/ai/camera/capture', {
+      method: 'POST',
+      json: {
+        device_index: Number(document.getElementById('cam-idx').value || 0),
+        panel_id,
+        roi,
+        data_origin: SG.getOrigin() === 'replay' ? 'device' : SG.getOrigin(),
+        save_evidence: true,
+      },
+    });
+    const out = document.getElementById('cam-quality-out');
+    if (!res.ok) {
+      out.textContent = `${res.data?.reason || res.data?.error || 'Capture failed'}`;
+      SG.toast(out.textContent, 'critical');
+      return;
+    }
+    const d = res.data;
+    const img = document.getElementById('cam-preview-img');
+    const empty = document.getElementById('cam-preview-empty');
+    if (d.preview_base64 && img) {
+      img.src = `data:${d.mime_type || 'image/jpeg'};base64,${d.preview_base64}`;
+      img.hidden = false;
+      if (empty) empty.hidden = true;
+    }
+    const q = d.quality || {};
+    out.innerHTML = `<span class="pill ${q.quality === 'valid' ? 'pill-healthy' : 'pill-warning'}">${SG.esc(q.quality || 'unknown')}</span> `
+      + `Brightness <strong>${SG.fmtNum(q.brightness, 1)}</strong> · Glare <strong>${SG.fmtNum((q.glare_ratio || 0) * 100, 1)}%</strong> · Blur var <strong>${SG.fmtNum(q.blur_variance, 1)}</strong>`
+      + (q.reason_codes?.length ? ` · ${SG.esc(q.reason_codes.join(', '))}` : '');
+    if (d.evidence?.evidence_id) {
+      lastEvidenceId = d.evidence.evidence_id;
+      document.getElementById('cam-infer-btn').disabled = false;
+      document.getElementById('ds-ev-id').value = lastEvidenceId;
+      document.getElementById('ds-panel').value = panel_id;
+      document.getElementById('fuse-ev').value = lastEvidenceId;
+      load();
+    }
+  });
+
+  document.getElementById('cam-infer-btn')?.addEventListener('click', async () => {
+    if (!lastEvidenceId) return;
+    const res = await SG.api('/web-api/ai/infer', {
+      method: 'POST',
+      json: { panel_id: document.getElementById('cam-panel').value, evidence_id: lastEvidenceId },
+    });
+    const out = document.getElementById('cam-quality-out');
+    if (!res.ok) { SG.toast(res.data?.error || 'Inference error', 'critical'); return; }
+    const d = res.data;
+    out.innerHTML += `<div style="margin-top:8px">Inference: <span class="pill ${d.class === 'unknown' ? 'pill-warning' : 'pill-accent'}">${SG.esc(d.class)}</span> `
+      + `· uncertainty <strong>${SG.esc(d.uncertainty || '—')}</strong> · <strong>${d.inference_ms != null ? d.inference_ms + ' ms' : '—'}</strong>`
+      + (d.reason_codes?.length ? ` · ${SG.esc(d.reason_codes.join(', '))}` : '')
+      + (d.model_version ? ` · model ${SG.esc(d.model_version)}` : '') + `</div>`;
+  });
+
+  document.getElementById('ds-label-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await SG.api('/web-api/ai/dataset/label', {
+      method: 'POST',
+      json: {
+        evidence_id: document.getElementById('ds-ev-id').value.trim(),
+        panel_id: document.getElementById('ds-panel').value,
+        label: document.getElementById('ds-label').value,
+        session_id: document.getElementById('ds-session').value.trim(),
+      },
+    });
+    if (res.ok) { SG.toast(`Added ${res.data.id} to local dataset`, 'healthy'); loadDatasetSummary(); }
+    else SG.toast(res.data?.error || 'Label rejected', 'critical');
+  });
+
+  document.getElementById('ds-split-btn')?.addEventListener('click', async () => {
+    const res = await SG.api('/web-api/ai/dataset/split', { method: 'POST', json: { seed: 42 } });
+    if (res.ok) {
+      const sp = res.data.splits || {};
+      SG.toast(`Split assigned: train=${sp.train}, val=${sp.val}, test=${sp.test}`, 'healthy');
+      loadDatasetSummary();
+    } else SG.toast(res.data?.error || 'Split failed', 'critical');
+  });
+
+  document.getElementById('ai-refresh-btn')?.addEventListener('click', () => { load(); loadDatasetSummary(); });
   load();
+  loadDatasetSummary();
 });

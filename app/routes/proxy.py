@@ -131,10 +131,10 @@ def analytics_predictive():
     return _forward('GET', '/api/v1/analytics/predictive', params=request.args.to_dict(flat=True))
 
 
-@proxy_bp.route('/ai/<subpath>')
+@proxy_bp.route('/ai/<path:subpath>')
 @require_login
 def ai_get(subpath):
-    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status'}
+    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary'}
     if subpath not in allowed:
         return jsonify({'error': 'Not found'}), 404
     return _forward('GET', f'/api/v1/ai/{subpath}', params=request.args.to_dict(flat=True))
@@ -144,7 +144,7 @@ def ai_get(subpath):
 @require_login
 @require_csrf
 def ai_post(subpath):
-    allowed = {'fuse', 'infer', 'evaluate', 'dataset/validate'}
+    allowed = {'fuse', 'infer', 'evaluate', 'dataset/validate', 'dataset/label', 'dataset/split', 'camera/capture'}
     if subpath not in allowed:
         return jsonify({'error': 'Not found'}), 404
     return _forward('POST', f'/api/v1/ai/{subpath}', json_body=request.get_json(silent=True) or {})

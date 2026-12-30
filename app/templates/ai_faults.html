@@ -14,6 +14,42 @@
       <button type="button" class="btn btn-sm" data-open-tab="models">View model status &rarr;</button>
     </div>
     <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">USB camera preview &amp; ROI capture</h2>
+          <p class="section-subtitle">Optional local webcam probe, single-frame capture, quality check &amp; CPU inference</p>
+        </div>
+        <div class="row-actions">
+          <span class="pill" id="cam-status-pill">Not probed</span>
+          <button class="btn btn-sm" type="button" id="cam-probe-btn">Detect camera</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <form id="cam-capture-form" style="display:flex;flex-direction:column;gap:12px">
+          <div class="grid-2" style="gap:12px">
+            <div class="field"><label for="cam-panel">Panel</label><select class="select" id="cam-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
+            <div class="field"><label for="cam-idx">Camera index</label><input class="input" id="cam-idx" type="number" min="0" max="4" value="0"></div>
+          </div>
+          <div class="grid-4" style="gap:8px">
+            <div class="field"><label for="roi-x">ROI x</label><input class="input" id="roi-x" type="number" min="0" placeholder="0"></div>
+            <div class="field"><label for="roi-y">ROI y</label><input class="input" id="roi-y" type="number" min="0" placeholder="0"></div>
+            <div class="field"><label for="roi-w">ROI w</label><input class="input" id="roi-w" type="number" min="16" placeholder="full"></div>
+            <div class="field"><label for="roi-h">ROI h</label><input class="input" id="roi-h" type="number" min="16" placeholder="full"></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-primary" type="submit" id="cam-capture-btn">Capture &amp; assess quality</button>
+            <button class="btn" type="button" id="cam-infer-btn" disabled>Run AI inference</button>
+          </div>
+          <div id="cam-quality-out" class="muted" style="font-size:13px">—</div>
+        </form>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--divider);border-radius:16px;min-height:190px;padding:8px;overflow:hidden">
+          <img id="cam-preview-img" alt="Captured webcam preview" hidden style="max-width:100%;max-height:220px;border-radius:12px;object-fit:contain">
+          <span id="cam-preview-empty" class="faint" style="font-size:13px">No frame captured yet</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
       <div class="grid-2 ai-forms-grid">
         <div class="ai-form-col">
           <div class="section-header">
@@ -116,6 +152,23 @@
 
   <!-- Tab 3: Models & Pipeline -->
   <div class="tab-panel" data-tab-panel="models">
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Local dataset collection &amp; labeling</h2><p class="section-subtitle">Stored outside Git with SHA-256 deduplication and leak-free session/scene splits</p></div>
+        <button class="btn btn-sm" type="button" id="ds-split-btn">Assign grouped split</button>
+      </div>
+      <div id="ds-summary-out" class="muted" style="margin-bottom:14px">—</div>
+      <form id="ds-label-form" style="display:flex;flex-direction:column;gap:12px">
+        <div class="grid-4" style="gap:10px">
+          <div class="field"><label for="ds-ev-id">Evidence ID</label><input class="input" id="ds-ev-id" placeholder="EVID-..." required></div>
+          <div class="field"><label for="ds-panel">Panel</label><select class="select" id="ds-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
+          <div class="field"><label for="ds-label">Label</label><select class="select" id="ds-label"><option value="apparently_clean">Apparently clean</option><option value="visible_soiling">Visible soiling</option><option value="visible_debris">Visible debris</option><option value="shading">Shading</option><option value="visible_damage">Visible damage</option><option value="unknown">Unknown</option></select></div>
+          <div class="field"><label for="ds-session">Session ID</label><input class="input" id="ds-session" placeholder="SESS-DAY1-AM" required></div>
+        </div>
+        <div class="row-actions"><button class="btn btn-primary btn-sm" type="submit">Add labeled sample to dataset</button></div>
+      </form>
+    </section>
+
     <section class="section">
       <div class="section-header">
         <div><h2 class="section-title">Optional CPU CV pipeline readiness</h2><p class="section-subtitle">Classical OpenCV baseline &amp; MobileNetV3-Small transfer learning status</p></div>
