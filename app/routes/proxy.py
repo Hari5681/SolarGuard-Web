@@ -134,7 +134,7 @@ def analytics_predictive():
 @proxy_bp.route('/ai/<path:subpath>')
 @require_login
 def ai_get(subpath):
-    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary'}
+    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary', 'inferences'}
     if subpath not in allowed:
         return jsonify({'error': 'Not found'}), 404
     return _forward('GET', f'/api/v1/ai/{subpath}', params=request.args.to_dict(flat=True))
