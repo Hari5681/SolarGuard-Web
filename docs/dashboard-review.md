@@ -31,3 +31,12 @@ An authenticated HTTPX client made sequential GET requests to a threaded loopbac
 The earlier 903 ms result was a single observation. In a separate 453 ms baseline profile, certificate loading accounted for 433 ms. Loopback requests now reuse a verification context initialized once per backend client. Cookies and authorization remain request-local. This moves initialization cost to startup. The small HTML response was slower in this sample. These local measurements do not predict performance on other hosts.
 
 Overview and Robot use the initial event-stream snapshot without a duplicate status request. Unchanged snapshots skip rendering. History uses source timestamps, excludes incomplete array totals and separates measured power from expected power. A robot target is never treated as confirmation of arrival.
+
+## Follow-up polish (post-`31722b8`)
+
+- **Solar Panels (`array.js`):** Replaced bare solid-blue rectangle bars with a labeled SVG actual-versus-expected power chart using consistent panel colors (`SG-P01` blue, `SG-P02` teal, `SG-P03` violet-slate), Y-axis watt ticks, UTC X-axis timestamps, gap-safe dashed expected series, legend, and pointer/keyboard tooltip.
+- **Analytics & Reports (`analytics.js`):** Added explicit `0 W` / midpoint / max `W` scale ticks beneath single-period horizontal comparison bars.
+- **Overview (`overview.js`):** Cleaned `Dock status` formatting so `simulated_disabled` renders concisely as `Disabled` instead of `Simulated Disabled` (origin stays declared in the topbar switcher).
+- **AI & Faults (`ai_faults.html`, `ai.js`):** Aligned bottom submit buttons across `Camera inspection` and `Evidence fusion` columns and wired a `View model status` button inside the registry banner to switch directly to the `Models & Pipeline` tab.
+- **Integration test portability (`tests/test_integration_live.py`):** Honors optional `SOLARGUARD_BACKEND_DIR` env var while keeping the sibling-directory default for CI.
+- **Latest local verification (median of 10 sequential requests after 1 warm-up on `http://127.0.0.1:5000`):** `/` `8.17 ms`, `/panels` `7.22 ms`, `/ai-faults` `6.77 ms`, `/robot-cleaning` `16.68 ms`, `/analytics` `16.51 ms`, `/simulation` `15.05 ms`, `/settings` `8.72 ms`, `/web-api/status?origin=simulated` `18.63 ms`, `/web-api/analytics/predictive?origin=simulated` `15.72 ms`. Unit + live integration suite: **7/7 OK (`5.479s`, 0 skipped)**. Note: the 42 committed WebP captures reflect `31722b8`; headless Playwright/Pillow are not installed in this local venv to re-render them automatically.

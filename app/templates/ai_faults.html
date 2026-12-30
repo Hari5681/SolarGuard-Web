@@ -9,17 +9,18 @@
 <div>
   <!-- Tab 1: Inspection & Evidence -->
   <div class="tab-panel active" data-tab-panel="inspection">
-    <div class="status-banner" id="ai-model-banner">
-      Checking model registry…
+    <div class="status-banner" id="ai-model-banner" style="justify-content:space-between">
+      <span>Checking model registry…</span>
+      <button type="button" class="btn btn-sm" data-open-tab="models">View model status &rarr;</button>
     </div>
     <section class="section">
-      <div class="grid-2">
-        <div>
+      <div class="grid-2 ai-forms-grid">
+        <div class="ai-form-col">
           <div class="section-header">
             <div><h2 class="section-title">Camera inspection</h2>
             <p class="section-subtitle">Upload a panel image for review</p></div>
           </div>
-          <form id="evidence-upload-form" style="display:flex;flex-direction:column;gap:14px">
+          <form id="evidence-upload-form" class="ai-aligned-form">
             <div class="grid-2" style="gap:12px">
               <div class="field">
                 <label for="ev-panel">Panel</label>
@@ -39,11 +40,11 @@
           </form>
         </div>
 
-        <div>
+        <div class="ai-form-col">
           <div class="section-header">
             <div><h2 class="section-title">Evidence fusion</h2><p class="section-subtitle">Compare camera evidence with electrical readings</p></div>
           </div>
-          <form id="ai-fuse-form" style="display:flex;flex-direction:column;gap:14px">
+          <form id="ai-fuse-form" class="ai-aligned-form">
             <div class="grid-2" style="gap:12px">
               <div class="field"><label for="fuse-panel">Panel</label><select class="select" id="fuse-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
               <div class="field"><label for="fuse-ev">Stored evidence ID (optional)</label><input class="input" id="fuse-ev" placeholder="EVID-..."></div>

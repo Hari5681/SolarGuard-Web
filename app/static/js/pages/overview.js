@@ -231,7 +231,11 @@ document.addEventListener('DOMContentLoaded', () => {
     setText(document.getElementById('ov-target'), r?.target_panel || '—');
     const robotLive = s.connectivity?.robot?.status === 'online';
     setText(document.getElementById('ov-r-mission'), robotLive ? r?.state : r?.state ? r.state+' (last)' : '—');
-    setText(document.getElementById('ov-d-status'), s.atDock ? 'Docked' : s.connectivity?.dock?.status === 'online' ? s.dock?.charger_status?.replaceAll('_',' ').toLowerCase() : s.connectivity?.dock?.status);
+    const rawCharger = s.dock?.charger_status ? s.dock.charger_status.replaceAll('simulated_', '').replaceAll('SIMULATED_', '').replaceAll('_', ' ').toLowerCase() : null;
+    const dockLabel = s.atDock ? 'Docked'
+      : s.connectivity?.dock?.status === 'online' ? (rawCharger ? rawCharger[0].toUpperCase() + rawCharger.slice(1) : 'Online')
+      : (s.connectivity?.dock?.status ? s.connectivity.dock.status[0].toUpperCase() + s.connectivity.dock.status.slice(1) : '—');
+    setText(document.getElementById('ov-d-status'), dockLabel);
     const sprite = document.getElementById('ov-robot-sprite');
     sprite.setAttribute('visibility', s.atDock ? 'visible' : 'hidden');
     setText(document.getElementById('map-location'), s.atDock ? 'Dock confirmed' : 'Location unconfirmed');

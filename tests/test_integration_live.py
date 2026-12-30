@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 from app import create_app
 from app.auth import clear_all_sessions
 
-BACKEND_DIR = Path(__file__).resolve().parents[2] / 'SolarGuard-Backend'
+BACKEND_DIR = Path(os.getenv('SOLARGUARD_BACKEND_DIR') or (Path(__file__).resolve().parents[2] / 'SolarGuard-Backend'))
 
 
 @unittest.skipUnless((BACKEND_DIR / 'backend' / 'server.py').is_file(), 'Local SolarGuard-Backend workspace not found')

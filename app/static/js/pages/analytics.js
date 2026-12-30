@@ -76,6 +76,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         history.append(row);
       }
+      if (periods.length === 1) {
+        const axis = document.createElement('div');
+        axis.className = 'period-axis';
+        axis.innerHTML = `<span>0 W</span><span>${SG.fmtNum(max / 2, 1)} W</span><span>${SG.fmtNum(max, 1)} W</span>`;
+        history.append(axis);
+      }
       grid.innerHTML = ['SG-P01', 'SG-P02', 'SG-P03'].map((pid) => {
         const s = (srcPanels || {})[pid] || {};
         return `<div class="glass-panel">

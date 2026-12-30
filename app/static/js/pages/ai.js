@@ -1,4 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-open-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelector(`.tab-btn[data-tab="${btn.dataset.openTab}"]`)?.click();
+    });
+  });
   const source = document.getElementById('ev-origin');
   if (SG.getOrigin() === 'replay') {
     source.closest('form').querySelectorAll('input,select,button').forEach(el => el.disabled = true);
@@ -81,9 +86,13 @@ document.addEventListener('DOMContentLoaded', () => {
       tbody.innerHTML = '<tr><td colspan="7" class="muted">—</td></tr>';
     }
 
-    document.getElementById('ai-model-banner').textContent = !mRes.ok ? 'Model registry unavailable' :
-      mRes.data.models?.length ? 'See Models & Pipeline for evaluation status.' : 'No model registered. Review camera evidence manually.';
-    document.getElementById('ai-model-banner').classList.toggle('registry', Boolean(mRes.ok && mRes.data.models?.length));
+    const bannerEl = document.getElementById('ai-model-banner');
+    const bannerText = bannerEl?.querySelector('span') || bannerEl;
+    if (bannerText) {
+      bannerText.textContent = !mRes.ok ? 'Model registry unavailable' :
+        mRes.data.models?.length ? 'See Models & Pipeline for evaluation status.' : 'No model registered. Review camera evidence manually.';
+    }
+    bannerEl?.classList.toggle('registry', Boolean(mRes.ok && mRes.data.models?.length));
     const mEl = document.getElementById('ai-models-list');
     if (mRes.ok && (mRes.data.models || []).length) {
       mEl.innerHTML = mRes.data.models.map((m) => `
