@@ -115,6 +115,43 @@
     <section class="section">
       <div class="section-header">
         <div>
+          <h2 class="section-title">Alert notification center &amp; offline voice</h2>
+          <p class="section-subtitle">Dynamic local TTS with priority queue, cooldowns &amp; simulation safety gating</p>
+        </div>
+        <div class="row-actions">
+          <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="alert-voice-toggle"> Voice</label>
+          <input type="range" id="alert-voice-vol" min="0" max="100" value="80" style="width:90px" aria-label="Voice volume">
+          <button class="btn btn-sm" type="button" id="alert-refresh-btn">Refresh</button>
+        </div>
+      </div>
+      <div class="row-actions" style="margin-bottom:12px">
+        <select class="select" id="alert-test-cond" style="width:auto">
+          <option value="normal">Normal</option>
+          <option value="reduced_performance">Reduced performance</option>
+          <option value="verified_soiling">Verified soiling</option>
+          <option value="critical_fault">Critical fault</option>
+          <option value="cleaning">Cleaning</option>
+          <option value="docking">Docking</option>
+          <option value="cleaning_verified">Cleaning verified</option>
+          <option value="maintenance">Maintenance</option>
+          <option value="device_offline">Device offline</option>
+        </select>
+        <select class="select" id="alert-test-panel" style="width:auto">
+          <option value="SG-P01">SG-P01</option><option value="SG-P02">SG-P02</option><option value="SG-P03">SG-P03</option>
+        </select>
+        <button class="btn btn-sm" type="button" id="alert-test-emit-btn">Test alert (simulated)</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Alert ID</th><th>Origin</th><th>Condition</th><th>Severity</th><th>Message</th><th>LED / Buzzer</th><th>Action</th></tr></thead>
+          <tbody id="alert-history-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div>
           <h2 class="section-title">Active &amp; historical faults</h2>
           <p class="section-subtitle">Acknowledge does not resolve. Recurring resolved faults reopen automatically.</p>
         </div>
@@ -210,4 +247,5 @@
 {% block scripts %}
 <script src="/static/js/pages/ai.js"></script>
 <script src="/static/js/pages/faults.js"></script>
+<script src="/static/js/pages/alerts.js"></script>
 {% endblock %}

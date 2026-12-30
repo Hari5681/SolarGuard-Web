@@ -131,6 +131,27 @@ def analytics_predictive():
     return _forward('GET', '/api/v1/analytics/predictive', params=request.args.to_dict(flat=True))
 
 
+@proxy_bp.route('/alerts')
+@require_login
+def alerts_list():
+    return _forward('GET', '/api/v1/alerts', params=request.args.to_dict(flat=True))
+
+
+@proxy_bp.route('/warehouse/alert-state')
+@require_login
+def warehouse_alert_state():
+    return _forward('GET', '/api/v1/warehouse/alert-state', params=request.args.to_dict(flat=True))
+
+
+@proxy_bp.route('/alerts/<action>', methods=['POST'])
+@require_login
+@require_csrf
+def alerts_action(action):
+    if action not in ('emit', 'ack', 'voice'):
+        return jsonify({'error': 'Not found'}), 404
+    return _forward('POST', f'/api/v1/alerts/{action}', json_body=request.get_json(silent=True) or {})
+
+
 @proxy_bp.route('/ai/<path:subpath>')
 @require_login
 def ai_get(subpath):
