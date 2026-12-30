@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tabs reveal" data-tabs>
+  <button type="button" class="tab-btn active" data-tab="prefs">Preferences &amp; Connection</button>
+  <button type="button" class="tab-btn" data-tab="users">Users &amp; Devices</button>
+  <button type="button" class="tab-btn" data-tab="audit">Backup, Retention &amp; Audit</button>
+</div>
+
+<div>
+  <!-- Tab 1: Preferences -->
+  <div class="tab-panel active" data-tab-panel="prefs">
+    <section class="section">
+      <div class="grid-2">
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Appearance &amp; display</h2></div></div>
+          <div style="display:flex;flex-direction:column;gap:18px">
+            <div class="field">
+              <label>Theme</label>
+              <div class="segmented" style="width:fit-content">
+                <button type="button" data-theme-btn="light">Light</button>
+                <button type="button" data-theme-btn="dark">Dark</button>
+                <button type="button" data-theme-btn="system">System</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Animations</label>
+              <div class="segmented" style="width:fit-content">
+                <button type="button" data-motion-btn="full">Standard</button>
+                <button type="button" data-motion-btn="reduced">Reduced</button>
+              </div>
+            </div>
+            <div class="field" style="max-width:280px">
+              <label for="tz-select">Display timezone</label>
+              <select class="select" id="tz-select">
+                <option value="">Browser local</option>
+                <option value="UTC">UTC</option>
+                <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Backend connectivity</h2></div></div>
+          <div>
+            <div class="kv-row"><span class="kv-key">Web version</span><span class="kv-val">{{ app_version }} (Flask)</span></div>
+            <div class="kv-row"><span class="kv-key">Backend URL</span><span class="kv-val mono">{{ backend_url }}</span></div>
+            <div class="kv-row"><span class="kv-key">Backend health</span><span class="kv-val" id="set-health">—</span></div>
+            <div class="kv-row"><span class="kv-key">Operator context</span><span class="kv-val">{{ current_user.username if current_user else '—' }} ({{ current_user.role if current_user else '—' }})</span></div>
+            <div class="kv-row"><span class="kv-key">Hardware actuation</span><span class="kv-val" style="color:var(--critical)">Disabled (403)</span></div><button type="button" class="btn btn-sm" id="test-cmd-block-btn">Check command restriction</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tab 2: Users & Devices -->
+  <div class="tab-panel" data-tab-panel="users">
+    <section class="section">
+      <div class="grid-2">
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Create user account</h2><p class="section-subtitle">Salted scrypt password hashing (admin role)</p></div></div>
+          <form id="admin-user-form" style="display:flex;flex-direction:column;gap:12px">
+            <div class="field"><label for="u-name">Username</label><input class="input" id="u-name" required></div>
+            <div class="field"><label for="u-pass">Password (min 8 chars)</label><input class="input" id="u-pass" type="password" required minlength="8"></div>
+            <div class="field">
+              <label for="u-role">Role</label>
+              <select class="select" id="u-role"><option>viewer</option><option>technician</option><option>operator</option><option>admin</option></select>
+            </div>
+            <button class="btn btn-primary" type="submit">Create user</button>
+          </form>
+        </div>
+
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Enroll device credential</h2><p class="section-subtitle">Origin-isolated per-device bearer tokens</p></div></div>
+          <form id="admin-dev-form" style="display:flex;flex-direction:column;gap:12px">
+            <div class="grid-2" style="gap:12px">
+              <div class="field"><label for="d-node">Node ID</label><select class="select" id="d-node"><option>SG-PANEL</option><option>SG-ROBOT</option><option>SG-VISION</option><option>SG-DOCK</option><option>SG-HUB</option></select></div>
+              <div class="field"><label for="d-origin">Origin</label><select class="select" id="d-origin"><option value="device">device</option><option value="simulated">simulated</option><option value="replay">replay</option></select></div>
+            </div>
+            <button class="btn" type="submit">Enroll &amp; issue token</button>
+          </form>
+          <div id="admin-token-out" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header"><div><h2 class="section-title">Registered devices</h2></div></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Node</th><th>Origin</th><th>Connectivity</th><th>Last seen</th><th>Actions</th></tr></thead>
+          <tbody id="admin-devices-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tab 3: Backup, Retention & Security Audit -->
+  <div class="tab-panel" data-tab-panel="audit">
+    <section class="section">
+      <div class="grid-2">
+        <div class="glass-panel glass-panel-flat">
+          <h3 style="margin:0 0 8px;font-size:15px">Data retention</h3>
+          <p class="muted" style="margin:0;font-size:13px">SQLite WAL storage uses explicit dry-run pruning via <code>backend.database.prune_events()</code> defaulting to <code>simulated</code> events older than 30 days. Device measurements are preserved unless explicitly selected.</p>
+        </div>
+        <div class="glass-panel glass-panel-flat">
+          <h3 style="margin:0 0 8px;font-size:15px">Backup &amp; recovery</h3>
+          <p class="muted" style="margin:0;font-size:13px">Consistent online backups use SQLite's backup API via <code>backend.database.backup_database()</code>. See <code>docs/BACKUP_AND_RECOVERY.md</code> in SolarGuard-Backend.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-header"><div><h2 class="section-title">Security audit log</h2></div></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>Resource</th><th>Outcome</th><th>Detail</th></tr></thead>
+          <tbody id="admin-audit-body"><tr><td colspan="6" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/pages/settings.js"></script>
+<script src="/static/js/pages/admin.js"></script>
+{% endblock %}

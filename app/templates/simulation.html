@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Scenario controls</h2>
+      <p class="section-subtitle">Synthetic readings only · no hardware commands</p>
+    </div>
+    <span class="pill pill-info">Uncalibrated virtual clock</span>
+  </div>
+  <form id="sim-create-form" class="glass-panel glass-panel-flat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end">
+    <div class="field">
+      <label for="sim-scenario">Scenario</label>
+      <select class="select" id="sim-scenario"></select>
+    </div>
+    <div class="field">
+      <label for="sim-policy">Cleaning policy</label>
+      <select class="select" id="sim-policy">
+        <option value="evidence_gated">evidence_gated</option>
+        <option value="electrical_threshold">electrical_threshold</option>
+        <option value="fixed_schedule">fixed_schedule</option>
+        <option value="no_clean">no_clean</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sim-seed">Seed</label>
+      <input class="input" id="sim-seed" type="number" value="42">
+    </div>
+    <div class="field">
+      <label><input type="checkbox" id="sim-ingest" checked> Record simulation readings</label>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-primary" type="submit">Run to completion</button>
+      <button class="btn" type="button" id="sim-step-create-btn">Create step-by-step run</button>
+    </div>
+  </form>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div><h2 class="section-title">Run history</h2><p class="section-subtitle">Step, pause, resume, stop or reset (creates new revision ID)</p></div>
+    <button class="btn btn-sm" id="sim-refresh-btn">Refresh</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Run ID</th><th>Scenario</th><th>Policy</th><th>State</th><th>Step</th><th>Virtual time</th><th>Controls</th></tr></thead>
+      <tbody id="sim-runs-body"><tr><td colspan="7" class="muted">Loading runs…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-3">
+  <div class="section-header">
+    <div><h2 class="section-title">Cleaning policy benchmark</h2><p class="section-subtitle">Compares no_clean, fixed_schedule, electrical_threshold &amp; evidence_gated over identical seeds</p></div>
+    <button class="btn btn-primary btn-sm" id="sim-run-bench-btn">Run paired benchmark</button>
+  </div>
+  <div id="sim-bench-bars" style="margin-bottom:20px"></div>
+  <div id="sim-bench-summary" class="muted">No benchmark executed in this session yet.</div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/sim.js"></script>{% endblock %}

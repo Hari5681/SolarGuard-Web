@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="site-grid">
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Site map</h2>
+          <p class="section-subtitle" id="site-age">—</p>
+        </div>
+        <span class="pill pill-info">Motors disabled</span>
+      </div>
+      <div class="glass-panel glass-panel-flat topology-wrap">
+        {% with compact=false %}{% include '_site_map.html' %}{% endwith %}
+      </div>
+      <h3>Observed activity (UTC)</h3>
+      <div id="activity">—</div>
+      <h3>Cleaning result</h3>
+      <div id="mission-summary" aria-live="polite">—</div>
+    </section>
+
+    <section class="section">
+      <div class="robot-details">
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Robot status</h2></div></div>
+          <div id="robot-kv-list">
+            <div class="kv-row"><span class="kv-key">State</span><span class="kv-val" id="rb-state">—</span></div>
+            <div class="kv-row"><span class="kv-key">Target panel</span><span class="kv-val" id="rb-target">—</span></div>
+            <div class="kv-row"><span class="kv-key">Battery</span><span class="kv-val" id="rb-soc">—</span></div>
+            <div class="kv-row"><span class="kv-key">Confirmed location</span><span class="kv-val" id="rb-pos">—</span></div>
+            <div class="kv-row"><span class="kv-key">Obstacle / E-stop</span><span class="kv-val" id="rb-safety">—</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Dock &amp; charging</h2></div></div>
+          <div>
+            <div class="kv-row"><span class="kv-key">Contact confirmed</span><span class="kv-val" id="dk-contact">—</span></div>
+            <div class="kv-row"><span class="kv-key">Motion disabled</span><span class="kv-val" id="dk-motion">—</span></div>
+            <div class="kv-row"><span class="kv-key">Charge permission</span><span class="kv-val" id="dk-charge">—</span></div>
+            <div class="kv-row"><span class="kv-key">Charger status</span><span class="kv-val" id="dk-status">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+</div>
+<div>
+  <div>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Mission history</h2>
+          <p class="section-subtitle" id="run-label">—</p>
+        </div>
+        <button class="btn btn-sm" id="orders-refresh-btn">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Job ID</th><th>Panel</th><th>Lifecycle</th><th>State</th><th>Before / After</th><th>Reason</th><th>Updated</th></tr></thead>
+          <tbody id="orders-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Lifecycle audit trail</h2></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Timestamp</th><th>Run ID</th><th>Job ID</th><th>State</th><th>Reason</th></tr></thead>
+          <tbody id="orders-audit-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/pages/robot.js"></script>
+<script src="/static/js/pages/orders.js"></script>
+{% endblock %}

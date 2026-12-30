@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Cleaning jobs &amp; verification</h2>
+      <p class="section-subtitle">Simulated job lifecycle (requested → accepted → running → returning → verifying → verified / escalated)</p>
+    </div>
+    <button class="btn btn-sm" id="orders-refresh-btn">Refresh</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Job ID</th><th>Panel</th><th>Lifecycle</th><th>State</th><th>Before / After</th><th>Reason</th><th>Updated</th></tr></thead>
+      <tbody id="orders-body"><tr><td colspan="7" class="muted">Loading jobs…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div><h2 class="section-title">Lifecycle audit trail</h2><p class="section-subtitle">Immutable transitions and blocked safety requests</p></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Timestamp</th><th>Run ID</th><th>Job ID</th><th>State</th><th>Reason</th></tr></thead>
+      <tbody id="orders-audit-body"><tr><td colspan="5" class="muted">Loading audit…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/orders.js"></script>{% endblock %}

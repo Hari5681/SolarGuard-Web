@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tabs reveal" data-tabs>
+  <button type="button" class="tab-btn active" data-tab="inspection">Inspection &amp; Evidence</button>
+  <button type="button" class="tab-btn" data-tab="faults">Faults &amp; Maintenance</button>
+  <button type="button" class="tab-btn" data-tab="models">Models &amp; Pipeline</button>
+</div>
+
+<div>
+  <!-- Tab 1: Inspection & Evidence -->
+  <div class="tab-panel active" data-tab-panel="inspection">
+    <div class="status-banner" id="ai-model-banner" style="justify-content:space-between">
+      <span>Checking model registry…</span>
+      <button type="button" class="btn btn-sm" data-open-tab="models">View model status &rarr;</button>
+    </div>
+    <section class="section">
+      <div class="grid-2 ai-forms-grid">
+        <div class="ai-form-col">
+          <div class="section-header">
+            <div><h2 class="section-title">Camera inspection</h2>
+            <p class="section-subtitle">Upload a panel image for review</p></div>
+          </div>
+          <form id="evidence-upload-form" class="ai-aligned-form">
+            <div class="grid-2" style="gap:12px">
+              <div class="field">
+                <label for="ev-panel">Panel</label>
+                <select class="select" id="ev-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select>
+              </div>
+              <div class="field">
+                <label for="ev-origin">Data origin</label>
+                <select class="select" id="ev-origin"><option value="device">device</option><option value="simulated">simulated</option></select>
+              </div>
+            </div>
+            <div class="grid-2" style="gap:12px">
+              <div class="field"><label for="ev-event">Event ID</label><input class="input" id="ev-event" placeholder="EVT-..."></div>
+              <div class="field"><label for="ev-cfg">Config revision</label><input class="input" id="ev-cfg" value="SIM-LAYOUT-1"></div>
+            </div>
+            <div class="field"><label for="ev-file">Image file (PNG / JPEG)</label><input class="input" id="ev-file" type="file" accept="image/png,image/jpeg" required></div>
+            <button class="btn btn-primary" type="submit">Upload &amp; verify evidence</button>
+          </form>
+        </div>
+
+        <div class="ai-form-col">
+          <div class="section-header">
+            <div><h2 class="section-title">Evidence fusion</h2><p class="section-subtitle">Compare camera evidence with electrical readings</p></div>
+          </div>
+          <form id="ai-fuse-form" class="ai-aligned-form">
+            <div class="grid-2" style="gap:12px">
+              <div class="field"><label for="fuse-panel">Panel</label><select class="select" id="fuse-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
+              <div class="field"><label for="fuse-ev">Stored evidence ID (optional)</label><input class="input" id="fuse-ev" placeholder="EVID-..."></div>
+            </div>
+            <div class="grid-2" style="gap:12px">
+              <div class="field"><label for="fuse-event">Event ID</label><input class="input" id="fuse-event" placeholder="EVT-..."></div>
+              <div class="field"><label for="fuse-cfg">Expected config rev</label><input class="input" id="fuse-cfg" value="SIM-LAYOUT-1"></div>
+            </div>
+            <button class="btn" type="submit">Run fusion decision</button>
+          </form>
+          <div id="ai-fuse-result" style="margin-top:16px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Stored evidence &amp; human review</h2></div>
+        <button class="btn btn-sm" id="ai-refresh-btn">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Evidence ID</th><th>Panel</th><th>Origin</th><th>Quality</th><th>Class</th><th>Reviewed</th><th>Action</th></tr></thead>
+          <tbody id="ai-evidence-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tab 2: Faults & Maintenance -->
+  <div class="tab-panel" data-tab-panel="faults">
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Active &amp; historical faults</h2>
+          <p class="section-subtitle">Acknowledge does not resolve. Recurring resolved faults reopen automatically.</p>
+        </div>
+        <button class="btn btn-sm" id="faults-refresh-btn">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Fault ID</th><th>Panel</th><th>Code</th><th>Severity</th><th>State</th><th>Recurrences</th><th>Last seen</th><th>Actions</th></tr></thead>
+          <tbody id="faults-body"><tr><td colspan="8" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="grid-2">
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Manual maintenance ticket</h2></div></div>
+          <form id="maint-form" style="display:flex;flex-direction:column;gap:12px">
+            <div class="grid-2" style="gap:12px">
+              <div class="field"><label for="mt-panel">Panel</label><select class="select" id="mt-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
+              <div class="field"><label for="mt-fault">Fault ID (optional)</label><input class="input" id="mt-fault" placeholder="DEV-F1"></div>
+            </div>
+            <div class="field"><label for="mt-desc">Description</label><textarea class="textarea" id="mt-desc" placeholder="Describe inspection findings or required service…" required></textarea></div>
+            <button class="btn btn-primary" type="submit">Create ticket</button>
+          </form>
+        </div>
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Notifications &amp; tickets</h2></div></div>
+          <div id="notif-list" style="margin-bottom:18px" class="muted">—</div>
+          <div id="maint-list" class="muted">—</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tab 3: Models & Pipeline -->
+  <div class="tab-panel" data-tab-panel="models">
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Optional CPU CV pipeline readiness</h2><p class="section-subtitle">Classical OpenCV baseline &amp; MobileNetV3-Small transfer learning status</p></div>
+      </div>
+      <div id="ai-pipeline-status" class="muted">—</div>
+    </section>
+    <section class="section">
+      <div class="grid-2">
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Model registry</h2></div></div>
+          <div id="ai-models-list" class="muted">—</div>
+        </div>
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Recent fusion decisions</h2></div></div>
+          <div id="ai-decisions-list" class="muted">—</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<dialog id="review">
+  <form id="review-form">
+    <h2>Review evidence</h2>
+    <img id="review-photo" alt="Inspection image">
+    <label>Observation<select required class="select" name="observation">
+      <option value="">Choose a label</option>
+      {% for value in ['visible_soiling','visible_debris','shade','obstruction','visible_damage','apparently_clean','unknown'] %}
+        <option value="{{ value }}">{{ value | replace('_',' ') | capitalize }}</option>
+      {% endfor %}
+    </select></label>
+    <label>Image quality<select required class="select" name="quality">
+      <option value="">Choose quality</option>
+      {% for value in ['valid','invalid','stale','unknown'] %}<option value="{{ value }}">{{ value | capitalize }}</option>{% endfor %}
+    </select></label>
+    <div class="row-actions"><button class="btn" type="button" id="cancel-review">Cancel</button><button class="btn btn-primary" id="save-review" disabled>Save review</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/pages/ai.js"></script>
+<script src="/static/js/pages/faults.js"></script>
+{% endblock %}

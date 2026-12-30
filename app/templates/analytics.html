@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Energy summary &amp; reports</h2>
+      <p class="section-subtitle">Average power by period · exports cover the selected source</p>
+    </div>
+    <div class="row-actions">
+      <select class="select" id="an-bucket" style="width:auto">
+        <option value="hourly">Hourly</option>
+        <option value="daily" selected>Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+      <a class="btn btn-sm" id="an-csv-link" href="/web-api/export.csv?origin=simulated">Export CSV</a>
+      <a class="btn btn-primary btn-sm" id="an-pdf-link" href="/web-api/reports/summary.pdf?origin=simulated">Download PDF</a>
+    </div>
+  </div>
+  <div id="an-mixed-note"></div>
+  <div id="an-history"></div>
+  <div class="grid-3" id="an-panels-grid">
+    <div class="skeleton" style="height:160px"></div>
+    <div class="skeleton" style="height:160px"></div>
+    <div class="skeleton" style="height:160px"></div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Performance trends &amp; cleaning recommendations</h2>
+      <p class="section-subtitle">Explainable statistical OLS trend &amp; energy recovery vs robot consumption</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Panel</th><th>Trend</th><th>Slope</th><th>Recurrences</th><th>Est. net Wh</th><th>Worthwhile</th><th>Recommendation</th></tr></thead>
+      <tbody id="an-pred-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-3">
+  <div class="section-header">
+    <div><h2 class="section-title">Synthetic policy benchmarks</h2><p class="section-subtitle">Persisted 4-policy comparisons (not measured field savings)</p></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Benchmark ID</th><th>Created</th><th>Scenarios</th><th>Seeds</th><th>Export</th></tr></thead>
+      <tbody id="an-bench-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/analytics.js"></script>{% endblock %}
