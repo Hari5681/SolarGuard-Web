@@ -70,7 +70,7 @@ window.SGLive = (function () {
     if (!listeners.size) return;
     controller = new AbortController();
     try {
-      const resp = await fetch(`/web-api/events/stream?interval=2&max_events=30&origin=${encodeURIComponent(origin)}`, {
+      const resp = await fetch(`/web-api/events/stream?interval=3&max_events=20&origin=${encodeURIComponent(origin)}`, {
         signal: controller.signal,
         credentials: 'same-origin',
       });
@@ -98,13 +98,13 @@ window.SGLive = (function () {
       }
       // Reconnect loop cleanly after bounded SSE window completes
       if (!controller.signal.aborted) {
-        pollTimer = setTimeout(() => startSSE(SG.getOrigin()), 2500);
+        pollTimer = setTimeout(() => startSSE(SG.getOrigin()), 3500);
       }
     } catch (err) {
       if (err.name === 'AbortError') return;
       setConnBadge('offline');
       await fetchOnce(SG.getOrigin());
-      pollTimer = setInterval(() => fetchOnce(SG.getOrigin()), 4000);
+      pollTimer = setInterval(() => fetchOnce(SG.getOrigin()), 6000);
     }
   }
 

@@ -5,14 +5,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (key === lastKey) return;
     lastKey = key;
     const el = document.getElementById('activity');
+    const batChart = document.getElementById('rb-battery-chart');
+    const timeline = document.getElementById('rb-mission-timeline');
     el.replaceChildren('—');
-    if (!s.robot || (s.origin_filter === 'simulated' && !s.activeRun)) return;
+    if (!s.robot || (s.origin_filter === 'simulated' && !s.activeRun)) {
+      if (batChart) batChart.innerHTML = '<div class="chart-empty">No battery readings recorded for this source.</div>';
+      if (timeline) timeline.innerHTML = '<div class="chart-empty">No state transitions recorded yet.</div>';
+      return;
+    }
     const res = await SG.api('/web-api/history?type=robot.status&origin='+s.origin_filter+'&limit=100');
     if (!res.ok || key !== lastKey) return;
     const states = [];
+    const batPts = [];
     for (const row of (res.data.events || []).reverse()) {
       const r = JSON.parse(row.payload);
       if (r.data_origin !== s.origin_filter || (s.activeRun && r.sim_run_id !== s.activeRun)) continue;
+      if (r.battery_soc != null && Number.isFinite(Number(r.battery_soc))) {
+        batPts.push({ ts: r.source_time_utc || row.event_time || row.recorded_at, value: Number(r.battery_soc) });
+      }
       const prev = states.at(-1);
       if (prev?.state !== r.state || prev?.target_panel !== r.target_panel) states.push(r);
     }
@@ -24,6 +34,29 @@ document.addEventListener('DOMContentLoaded', () => {
       label.title = r.source_time_utc || '';
       return label;
     }));
+    if (batChart && window.SGCharts?.renderLineTrend) {
+      SGCharts.renderLineTrend(batChart, batPts.slice(-40), {
+        unit: '%', digits: 0, minY: 0, maxY: 100, threshold: 25,
+        color: 'var(--teal)', height: 150, label: 'Battery SOC (%) · dashed reserve 25%',
+        emptyText: 'Battery SOC not reported by current robot node.',
+      });
+    }
+    if (timeline) {
+      if (!states.length) {
+        timeline.innerHTML = '<div class="chart-empty">No state transitions recorded yet.</div>';
+      } else {
+        timeline.innerHTML = states.slice(-10).reverse().map((r) => {
+          const ts = r.source_time_utc ? SG.esc(r.source_time_utc.slice(11, 19)) : '—';
+          const warn = r.obstacle ? '<span class="pill pill-warning">obstacle</span>' : r.tilt_warning ? '<span class="pill pill-critical">tilt</span>' : '';
+          const soc = r.battery_soc != null ? `<span class="tabular muted">${SG.fmtNum(r.battery_soc, 0)}%</span>` : '';
+          return `<div class="timeline-item">
+            <span class="timeline-time">${ts}</span>
+            <div class="timeline-meta"><span class="pill pill-info">${SG.esc(r.state || 'unknown')}</span>${r.target_panel ? `<strong>${SG.esc(r.target_panel)}</strong>` : ''}${warn}</div>
+            <span>${soc}</span>
+          </div>`;
+        }).join('');
+      }
+    }
   }
 
   function setPill(id, text, kind) {

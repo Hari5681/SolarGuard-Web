@@ -31,13 +31,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (r.ok) { dialog.close(); SG.toast('Review saved','healthy'); load(); }
     else SG.toast(r.data.error || 'Review failed','critical');
   };
-  async function load() {
-    const [evRes, mRes, dRes, pRes] = await Promise.all([
-      SG.api('/web-api/evidence'),
-      SG.api('/web-api/ai/models'),
-      SG.api('/web-api/ai/decisions'),
-      SG.api('/web-api/ai/pipeline-status'),
+  let modelsLoaded = false;
+  async function loadModelsTab(force = false) {
+    if (modelsLoaded && !force) return;
+    modelsLoaded = true;
+    const [mRes, dRes, pRes] = await Promise.all([
+      SG.apiCached('/web-api/ai/models', 8000),
+      SG.apiCached('/web-api/ai/decisions', 6000),
+      SG.apiCached('/web-api/ai/pipeline-status', 15000),
     ]);
+    updateModelStrip(mRes);
 
     const pEl = document.getElementById('ai-pipeline-status');
     if (pEl && pRes.ok) {
@@ -59,6 +62,56 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>`;
     } else if (pEl) pEl.textContent = '—';
+
+    const mEl = document.getElementById('ai-models-list');
+    if (mRes.ok && (mRes.data.models || []).length) {
+      mEl.innerHTML = mRes.data.models.map((m) => `
+        <div class="kv-row">
+          <span class="kv-key"><strong>${SG.esc(m.model_id)}</strong> (${SG.esc(m.version)})</span>
+          <span class="kv-val"><span class="pill ${m.status === 'evaluated' ? 'pill-healthy' : 'pill-warning'}">${SG.esc(m.status)}</span></span>
+        </div>`).join('');
+    } else if (mEl) mEl.textContent = 'No models registered.';
+
+    const dEl = document.getElementById('ai-decisions-list');
+    const decisions = dRes.ok ? (dRes.data.decisions || []).filter(d => d.data_origin === SG.getOrigin()) : [];
+    if (decisions.length && dEl) {
+      dEl.innerHTML = decisions.slice(0, 8).map((d) => `
+        <div class="kv-row">
+          <span class="kv-key">${SG.esc(d.panel_id)} · ${SG.esc(d.fault_category)}</span>
+          <span class="kv-val"><span class="pill">${SG.esc(d.recommended_action)}</span></span>
+        </div>`).join('');
+    } else if (dEl) dEl.textContent = 'No fusion decisions recorded yet.';
+    loadDatasetSummary();
+  }
+
+  function updateModelStrip(mRes) {
+    const pill = document.getElementById('ai-model-pill');
+    const note = document.getElementById('ai-model-note');
+    if (!pill || !note) return;
+    if (!mRes?.ok) {
+      pill.className = 'pill pill-warning';
+      pill.textContent = 'Registry offline';
+      note.textContent = '';
+      return;
+    }
+    const evaluated = (mRes.data.models || []).filter(m => m.status === 'evaluated');
+    if (evaluated.length) {
+      pill.className = 'pill pill-healthy';
+      pill.textContent = `${evaluated.length} evaluated model`;
+      note.textContent = evaluated[0].version;
+    } else {
+      pill.className = 'pill pill-info';
+      pill.textContent = 'Manual review mode';
+      note.textContent = 'No trained vision model installed';
+    }
+  }
+
+  async function load() {
+    const [evRes, mRes] = await Promise.all([
+      SG.api('/web-api/evidence'),
+      SG.apiCached('/web-api/ai/models', 10000),
+    ]);
+    updateModelStrip(mRes);
 
     const tbody = document.getElementById('ai-evidence-body');
     const evidence = evRes.ok ? (evRes.data.evidence || []).filter(e => e.data_origin === SG.getOrigin()) : [];
@@ -85,32 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       tbody.innerHTML = '<tr><td colspan="7" class="muted">—</td></tr>';
     }
-
-    const bannerEl = document.getElementById('ai-model-banner');
-    const bannerText = bannerEl?.querySelector('span') || bannerEl;
-    if (bannerText) {
-      bannerText.textContent = !mRes.ok ? 'Model registry unavailable' :
-        mRes.data.models?.length ? 'See Models & Pipeline for evaluation status.' : 'No model registered. Review camera evidence manually.';
+    if (document.querySelector('.tab-panel[data-tab-panel="models"]')?.classList.contains('active')) {
+      loadModelsTab(true);
     }
-    bannerEl?.classList.toggle('registry', Boolean(mRes.ok && mRes.data.models?.length));
-    const mEl = document.getElementById('ai-models-list');
-    if (mRes.ok && (mRes.data.models || []).length) {
-      mEl.innerHTML = mRes.data.models.map((m) => `
-        <div class="kv-row">
-          <span class="kv-key"><strong>${SG.esc(m.model_id)}</strong> (${SG.esc(m.version)})</span>
-          <span class="kv-val"><span class="pill ${m.status === 'evaluated' ? 'pill-healthy' : 'pill-warning'}">${SG.esc(m.status)}</span></span>
-        </div>`).join('');
-    } else mEl.textContent = 'No models registered.';
-
-    const dEl = document.getElementById('ai-decisions-list');
-    const decisions = dRes.ok ? (dRes.data.decisions || []).filter(d => d.data_origin === SG.getOrigin()) : [];
-    if (decisions.length) {
-      dEl.innerHTML = decisions.slice(0, 8).map((d) => `
-        <div class="kv-row">
-          <span class="kv-key">${SG.esc(d.panel_id)} · ${SG.esc(d.fault_category)}</span>
-          <span class="kv-val"><span class="pill">${SG.esc(d.recommended_action)}</span></span>
-        </div>`).join('');
-    } else dEl.textContent = 'No fusion decisions recorded yet.';
   }
 
   document.getElementById('evidence-upload-form')?.addEventListener('submit', async (e) => {
@@ -146,13 +176,21 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const dec = res.data.decision;
+    const stepsHtml = Array.isArray(dec.maintenance_steps) && dec.maintenance_steps.length
+      ? `<ul style="margin:10px 0 0 18px;padding:0;font-size:12.5px;color:var(--text-muted)">${dec.maintenance_steps.map(st => `<li>${SG.esc(st)}</li>`).join('')}</ul>`
+      : '';
+    const uncClass = dec.uncertainty === 'low' ? 'pill-healthy' : dec.uncertainty === 'medium' ? 'pill-warning' : 'pill-critical';
     out.innerHTML = `<div class="glass-panel glass-panel-flat">
       <div class="kv-row"><span class="kv-key">Category</span><span class="kv-val">${SG.esc(dec.fault_category)}</span></div>
       <div class="kv-row"><span class="kv-key">Recommendation</span><span class="kv-val"><span class="pill pill-accent">${SG.esc(dec.recommendation_label || dec.recommended_action)}</span></span></div>
+      <div class="kv-row"><span class="kv-key">Uncertainty</span><span class="kv-val"><span class="pill ${uncClass}">${SG.esc(dec.uncertainty || 'unknown')}</span></span></div>
       <div class="kv-row"><span class="kv-key">Vision trusted</span><span class="kv-val">${dec.vision_trusted ? 'Yes' : 'No'}</span></div>
       <div class="kv-row"><span class="kv-key">Reason</span><span class="kv-val">${SG.esc(dec.reason)}</span></div>
-      <div class="kv-row"><span class="kv-key">Physical actuation</span><span class="kv-val" style="color:var(--critical)">Unauthorized (false)</span></div>
+      ${dec.confidence_note ? `<div class="muted" style="font-size:12px;margin-top:8px">${SG.esc(dec.confidence_note)}</div>` : ''}
+      ${stepsHtml}
+      <div class="kv-row" style="margin-top:8px"><span class="kv-key">Physical actuation</span><span class="kv-val" style="color:var(--critical)">Disabled (false)</span></div>
     </div>`;
+    modelsLoaded = false;
     load();
   });
 
@@ -275,7 +313,42 @@ document.addEventListener('DOMContentLoaded', () => {
     } else SG.toast(res.data?.error || 'Split failed', 'critical');
   });
 
-  document.getElementById('ai-refresh-btn')?.addEventListener('click', () => { load(); loadDatasetSummary(); });
+  document.getElementById('ai-bench-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('ai-bench-btn');
+    const out = document.getElementById('ai-bench-out');
+    if (!btn || !out) return;
+    btn.disabled = true;
+    btn.textContent = 'Measuring…';
+    const res = await SG.api('/web-api/ai/benchmark-cpu');
+    btn.disabled = false;
+    btn.textContent = 'Measure CPU latency';
+    if (!res.ok) {
+      out.innerHTML = `<div class="chart-empty">${SG.esc(res.data?.error || 'CPU timing probe failed')}</div>`;
+      return;
+    }
+    const d = res.data;
+    if (!d.ok) {
+      out.innerHTML = `<div class="chart-empty">${SG.esc(d.reason || 'Optional OpenCV runtime unavailable in backend environment')}</div>`;
+      return;
+    }
+    out.innerHTML = `<div class="glass-panel glass-panel-flat">
+      <div class="row-actions" style="justify-content:space-between;margin-bottom:8px">
+        <strong>Synthetic CPU timing probe (${SG.esc(d.probe_resolution || '640x480')} · ${SG.esc(String(d.iterations || 10))} runs)</strong>
+        <span class="pill pill-info">Latency only · not accuracy</span>
+      </div>
+      <div class="kv-row"><span class="kv-key">OpenCV 9-feature extraction</span><span class="kv-val">${d.baseline_9_feat_p50_ms != null ? SG.fmtNum(d.baseline_9_feat_p50_ms, 2) + ' ms p50 · ' + SG.fmtNum(d.baseline_9_feat_p95_ms, 2) + ' ms p95' : '—'}</span></div>
+      <div class="kv-row"><span class="kv-key">OpenCV 14-feature extraction</span><span class="kv-val">${d.extended_14_feat_p50_ms != null ? SG.fmtNum(d.extended_14_feat_p50_ms, 2) + ' ms p50 · ' + SG.fmtNum(d.extended_14_feat_p95_ms, 2) + ' ms p95' : '—'}</span></div>
+      <div class="kv-row"><span class="kv-key">Centroid lookup overhead</span><span class="kv-val">${d.centroid_lookup_p50_ms != null ? SG.fmtNum(d.centroid_lookup_p50_ms, 3) + ' ms p50' : '—'}</span></div>
+      <div class="muted" style="font-size:11.5px;margin-top:6px">${SG.esc(d.note || 'CPU timing probe using a synthetic frame only — NOT model accuracy.')}</div>
+    </div>`;
+  });
+
+  document.getElementById('ai-refresh-btn')?.addEventListener('click', () => { modelsLoaded = false; load(); });
+  window.addEventListener('sg:tab-change', (e) => {
+    if (e.detail?.tab === 'models') loadModelsTab(false);
+  });
   load();
-  loadDatasetSummary();
+  if (document.querySelector('.tab-panel[data-tab-panel="models"]')?.classList.contains('active')) {
+    loadModelsTab(false);
+  }
 });

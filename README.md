@@ -39,3 +39,8 @@ The overview shows sample windows, the selected source and last receipt time. Ro
 ## Dashboard verification
 
 See the [42 screenshot gallery and regression results](docs/dashboard-review.md) for both themes, responsive layouts, performance measurements and limitations.
+
+## v0.8 Minimal Pixel Dashboard & Performance
+- **6 primary nav items:** `Overview`, `Solar Panels`, `AI & Faults`, `Robot & Warehouse`, `Analytics`, `Settings` (simulation controls & SQLite v8 configurable thresholds live under `Settings`; legacy routes redirect with HTTP `302`).
+- **Performance:** Persistent pooled `httpx.Client` connections, short-TTL `SG.apiCached` with in-flight deduplication, lazy-loaded tabs/benchmarks, `rAF`-throttled chart resizes, and reduced SSE cadence (`interval=3`).
+- **Verification:** See [docs/dashboard-v08-review.md](docs/dashboard-v08-review.md) and `docs/screenshots-v08/` (28 desktop/mobile light/dark Chrome CDP captures, `0` console errors, `0` overflows).

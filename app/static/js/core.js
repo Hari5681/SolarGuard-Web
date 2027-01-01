@@ -1,6 +1,12 @@
 /* Core utilities: theme (light/dark/system), CSRF-aware fetch, sidebar, drawer, tabs, toasts, origin switcher */
 window.SG = (function () {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const responseCache = new Map();
+  const inflightGets = new Map();
+
+  function clearCache() {
+    responseCache.clear();
+  }
 
   function getOrigin() {
     return localStorage.getItem('sg_origin') || 'simulated';
@@ -8,6 +14,7 @@ window.SG = (function () {
   function setOrigin(origin) {
     if (!['device', 'simulated', 'replay'].includes(origin)) return;
     if (origin === getOrigin()) return;
+    clearCache();
     localStorage.setItem('sg_origin', origin);
     // Retire all source-specific requests and visible data together.
     document.querySelector('main')?.replaceChildren();
@@ -50,6 +57,7 @@ window.SG = (function () {
     if (options.json !== undefined) fetchOpts.body = JSON.stringify(options.json);
     else if (options.body !== undefined) fetchOpts.body = options.body;
 
+    if (method !== 'GET' && method !== 'HEAD') clearCache();
     const resp = await fetch(path, fetchOpts);
     const ctype = resp.headers.get('Content-Type') || '';
     const data = ctype.includes('application/json') ? await resp.json() : await resp.text();
@@ -57,6 +65,24 @@ window.SG = (function () {
       window.location.href = '/login';
     }
     return { ok: resp.ok, status: resp.status, data };
+  }
+
+  // Short-TTL client cache with in-flight GET deduplication to curb redundant requests.
+  async function apiCached(path, ttlMs = 6000) {
+    const now = Date.now();
+    const hit = responseCache.get(path);
+    if (hit && now - hit.ts < ttlMs) return hit.res;
+    if (inflightGets.has(path)) return inflightGets.get(path);
+    const p = api(path).then((res) => {
+      inflightGets.delete(path);
+      if (res.ok) responseCache.set(path, { ts: Date.now(), res });
+      return res;
+    }).catch((err) => {
+      inflightGets.delete(path);
+      throw err;
+    });
+    inflightGets.set(path, p);
+    return p;
   }
 
   function toast(message, kind = 'accent') {
@@ -167,18 +193,32 @@ window.SG = (function () {
     document.getElementById('drawer-close-btn')?.addEventListener('click', closeDrawer);
     document.getElementById('drawer-scrim')?.addEventListener('click', closeDrawer);
 
-    // Tabs
+    // Tabs (supports ?tab=<name> initial deep link and emits sg:tab-change for lazy loading)
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
     document.querySelectorAll('[data-tabs]').forEach((group) => {
-      group.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.tab;
-          group.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-          const scope = group.parentElement;
-          scope.querySelectorAll('.tab-panel').forEach((p) => {
-            p.classList.toggle('active', p.dataset.tabPanel === target);
-          });
+      const scope = group.parentElement.querySelectorAll('.tab-panel').length
+        ? group.parentElement
+        : (group.closest('section') || group.parentElement.parentElement || group.parentElement);
+      const activate = (btn, updateUrl) => {
+        const target = btn.dataset.tab;
+        group.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        scope.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.dataset.tabPanel === target);
         });
+        if (updateUrl && group.dataset.syncUrl !== undefined) {
+          const next = new URL(window.location.href);
+          next.searchParams.set('tab', target);
+          history.replaceState(null, '', next.toString());
+        }
+        window.dispatchEvent(new CustomEvent('sg:tab-change', { detail: { tab: target, group } }));
+      };
+      group.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => activate(btn, true));
       });
+      if (urlTab && group.dataset.syncUrl !== undefined) {
+        const initial = [...group.querySelectorAll('.tab-btn')].find((b) => b.dataset.tab === urlTab);
+        if (initial) activate(initial, false);
+      }
     });
 
     // Register static-only PWA service worker
@@ -188,5 +228,5 @@ window.SG = (function () {
   }
 
   document.addEventListener('DOMContentLoaded', initShell);
-  return { api, toast, openDrawer, closeDrawer, esc, fmtNum, fmtTime, getOrigin, setOrigin, applyTheme, applyMotion };
+  return { api, apiCached, clearCache, toast, openDrawer, closeDrawer, esc, fmtNum, fmtTime, getOrigin, setOrigin, applyTheme, applyMotion };
 })();

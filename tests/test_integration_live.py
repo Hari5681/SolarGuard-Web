@@ -93,14 +93,54 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         csrf = self._login('admin_it', 'AdminPass!2026')
         hdr = {'X-CSRF-Token': csrf}
 
-        # Consolidated settings & legacy /admin redirect
+        # Consolidated settings & legacy redirects
         self.assertEqual(self.client.get('/settings').status_code, 200)
         self.assertEqual(self.client.get('/admin').status_code, 302)
+        self.assertEqual(self.client.get('/simulation').status_code, 302)
+        self.assertEqual(self.client.get('/robot-cleaning').status_code, 302)
 
-        # v0.4 AI pipeline & statistical predictive endpoints
+        # v0.8 AI diagnostics, thresholds, and cleaning comparison endpoints
+        diag = self.client.get('/web-api/ai/diagnostics?origin=device')
+        self.assertEqual(diag.status_code, 200)
+        self.assertIn('thresholds', diag.get_json())
+
+        thr_get = self.client.get('/web-api/analytics/thresholds')
+        self.assertEqual(thr_get.status_code, 200)
+        self.assertEqual(thr_get.get_json()['low_perf_ratio'], 0.80)
+        thr_bad = self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.92, 'recovery_perf_ratio': 0.80})
+        self.assertEqual(thr_bad.status_code, 422)
+        thr_ok = self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.78, 'robot_energy_wh': 2.8})
+        self.assertEqual(thr_ok.status_code, 200)
+        self.assertEqual(thr_ok.get_json()['low_perf_ratio'], 0.78)
+
+        cc_dev = self.client.get('/web-api/analytics/cleaning-comparison?origin=device')
+        self.assertEqual(cc_dev.status_code, 200)
+        self.assertEqual(cc_dev.get_json()['comparisons'], [])
+
+        # v0.8 AI pipeline, CPU timing probe & statistical predictive endpoints
         pipe = self.client.get('/web-api/ai/pipeline-status')
         self.assertEqual(pipe.status_code, 200)
         self.assertIn('mobilenet_v3_small', pipe.get_json())
+
+        bench_cpu = self.client.get('/web-api/ai/benchmark-cpu')
+        self.assertEqual(bench_cpu.status_code, 200)
+        self.assertIn('ok', bench_cpu.get_json())
+
+        # v0.8 Interactive Physics Simulation Lab (isolated to simulated origin)
+        lab_step = self.client.post('/web-api/simulation/interactive/step', headers=hdr, json={
+            'sunlight': 0.9, 'ambient_temp_c': 32, 'dust_pct': 35, 'shading_pct': 0,
+            'target_panel': 'SG-P02', 'sensor_fault_panel': 'SG-P03',
+            'robot_battery_soc': 72, 'obstacle': True, 'speed': 2,
+        })
+        self.assertEqual(lab_step.status_code, 200)
+        lab_data = lab_step.get_json()
+        self.assertEqual(lab_data['data_origin'], 'simulated')
+        self.assertIsNone(lab_data['panels']['SG-P03']['power_w'])
+        self.assertFalse(lab_data['physical_actuation_enabled'])
+        self.assertFalse(any(self.client.get('/web-api/status?origin=device').get_json()['panels'].values()))
+        lab_rst = self.client.post('/web-api/simulation/interactive/reset', headers=hdr, json={})
+        self.assertEqual(lab_rst.status_code, 200)
+        self.assertTrue(lab_rst.get_json()['reset'])
 
         pred = self.client.get('/web-api/analytics/predictive?origin=simulated')
         self.assertEqual(pred.status_code, 200)
@@ -211,6 +251,9 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get('/web-api/audit/security').status_code, 403)
         self.assertEqual(self.client.post('/web-api/maintenance', headers=hdr, json={'panel_id': 'SG-P01', 'description': 'nope'}).status_code, 403)
         self.assertEqual(self.client.post('/web-api/simulation/runs', headers=hdr, json={'scenario': 'healthy'}).status_code, 403)
+        self.assertEqual(self.client.post('/web-api/simulation/interactive/step', headers=hdr, json={'sunlight': 0.8}).status_code, 403)
+        self.assertEqual(self.client.post('/web-api/simulation/interactive/reset', headers=hdr, json={}).status_code, 403)
+        self.assertEqual(self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.75}).status_code, 403)
 
 
 if __name__ == '__main__':

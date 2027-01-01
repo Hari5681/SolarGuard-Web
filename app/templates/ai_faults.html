@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="tabs reveal" data-tabs>
+<div class="tabs reveal" data-tabs data-sync-url>
   <button type="button" class="tab-btn active" data-tab="inspection">Inspection &amp; Evidence</button>
   <button type="button" class="tab-btn" data-tab="faults">Faults &amp; Maintenance</button>
   <button type="button" class="tab-btn" data-tab="models">Models &amp; Pipeline</button>
@@ -9,9 +9,10 @@
 <div>
   <!-- Tab 1: Inspection & Evidence -->
   <div class="tab-panel active" data-tab-panel="inspection">
-    <div class="status-banner" id="ai-model-banner" style="justify-content:space-between">
-      <span>Checking model registry…</span>
-      <button type="button" class="btn btn-sm" data-open-tab="models">View model status &rarr;</button>
+    <div class="compact-status-strip" id="ai-model-banner">
+      <span class="pill" id="ai-model-pill">Checking models…</span>
+      <span class="muted" id="ai-model-note" style="font-size:12.5px"></span>
+      <button type="button" class="btn btn-sm" data-open-tab="models" style="margin-left:auto">Models &rarr;</button>
     </div>
     <section class="section">
       <div class="section-header">
@@ -157,6 +158,26 @@
         </div>
         <button class="btn btn-sm" id="faults-refresh-btn">Refresh</button>
       </div>
+      <div class="filter-strip" aria-label="Filter faults">
+        <select class="select" id="fault-filter-severity" aria-label="Filter by severity">
+          <option value="all">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="warning">Warning</option>
+          <option value="info">Info</option>
+        </select>
+        <select class="select" id="fault-filter-state" aria-label="Filter by state">
+          <option value="all">All states</option>
+          <option value="open">Open</option>
+          <option value="acknowledged">Acknowledged</option>
+          <option value="resolved">Resolved</option>
+        </select>
+        <select class="select" id="fault-filter-panel" aria-label="Filter by panel">
+          <option value="all">All panels</option>
+          <option value="SG-P01">SG-P01</option>
+          <option value="SG-P02">SG-P02</option>
+          <option value="SG-P03">SG-P03</option>
+        </select>
+      </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr><th>Fault ID</th><th>Panel</th><th>Code</th><th>Severity</th><th>State</th><th>Recurrences</th><th>Last seen</th><th>Actions</th></tr></thead>
@@ -209,8 +230,10 @@
     <section class="section">
       <div class="section-header">
         <div><h2 class="section-title">Optional CPU CV pipeline readiness</h2><p class="section-subtitle">Classical OpenCV baseline &amp; MobileNetV3-Small transfer learning status</p></div>
+        <button class="btn btn-sm" type="button" id="ai-bench-btn">Measure CPU latency</button>
       </div>
       <div id="ai-pipeline-status" class="muted">—</div>
+      <div id="ai-bench-out" style="margin-top:12px"></div>
     </section>
     <section class="section">
       <div class="grid-2">
