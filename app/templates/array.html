@@ -8,10 +8,26 @@
     </div>
     <button class="btn btn-sm" id="array-refresh-btn">Refresh</button>
   </div>
-  <div class="tabs" data-tabs>
-    <button class="tab-btn active" data-tab="SG-P01">SG-P01</button>
-    <button class="tab-btn" data-tab="SG-P02">SG-P02</button>
-    <button class="tab-btn" data-tab="SG-P03">SG-P03</button>
+  <div class="row-actions" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:12px">
+    <div class="tabs" data-tabs style="margin:0">
+      <button class="tab-btn active" data-tab="SG-P01">SG-P01</button>
+      <button class="tab-btn" data-tab="SG-P02">SG-P02</button>
+      <button class="tab-btn" data-tab="SG-P03">SG-P03</button>
+    </div>
+    <div class="row-actions">
+      <select class="select" id="panel-metric" aria-label="Chart metric" style="width:auto">
+        <option value="power_w" selected>Power (W)</option>
+        <option value="voltage_v">Voltage (V)</option>
+        <option value="current_a">Current (A)</option>
+        <option value="panel_temp_c">Temperature (°C)</option>
+      </select>
+      <select class="select" id="panel-period" aria-label="History window" style="width:auto">
+        <option value="20">20 samples</option>
+        <option value="60" selected>60 samples</option>
+        <option value="120">120 samples</option>
+        <option value="240">240 samples</option>
+      </select>
+    </div>
   </div>
   {% for pid in ('SG-P01', 'SG-P02', 'SG-P03') %}
   <div class="tab-panel {{ 'active' if loop.first }}" data-tab-panel="{{ pid }}">
@@ -24,7 +40,7 @@
 </section>
 <section class="section reveal reveal-2">
   <div class="section-header">
-    <div><h2 class="section-title">Recent telemetry history</h2><p class="section-subtitle">Power in watts · oldest to newest</p></div>
+    <div><h2 class="section-title">Recent telemetry history</h2><p class="section-subtitle" id="panel-chart-sub">Power (W) · interactive UTC series</p></div>
   </div>
   <div id="panel-history"></div>
   <div class="table-wrap">

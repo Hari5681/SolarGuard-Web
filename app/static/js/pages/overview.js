@@ -138,7 +138,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  new ResizeObserver(() => { if (lastEvents.length) renderMainChart(); }).observe(plot);
+  let ovResizeRaf = 0;
+  new ResizeObserver(() => {
+    if (!lastEvents.length) return;
+    cancelAnimationFrame(ovResizeRaf);
+    ovResizeRaf = requestAnimationFrame(renderMainChart);
+  }).observe(plot);
 
   let run, request = 0;
   async function loadChart(origin) {
@@ -237,11 +242,12 @@ document.addEventListener('DOMContentLoaded', () => {
       rConnEl.textContent = robotStatus[0].toUpperCase() + robotStatus.slice(1);
     }
     setText(document.getElementById('ov-r-mission'), robotLive ? r?.state : r?.state ? r.state+' (last)' : '—');
-    const distTxt = r?.distance_cm != null ? `${SG.fmtNum(r.distance_cm, 1)} cm` : (r ? 'UNAVAIL' : '—');
+    const distTxt = r?.distance_cm != null ? `${SG.fmtNum(r.distance_cm, 1)} cm` : null;
     const rollTxt = r?.roll_deg != null ? `${SG.fmtNum(r.roll_deg, 1)}°` : null;
     const pitchTxt = r?.pitch_deg != null ? `${SG.fmtNum(r.pitch_deg, 1)}°` : null;
-    const tiltTxt = (rollTxt && pitchTxt) ? `${rollTxt} / ${pitchTxt}` : (r ? 'UNAVAIL' : '—');
-    setText(document.getElementById('ov-r-sensors'), r ? `${distTxt} · ${tiltTxt}` : '—');
+    const tiltTxt = (rollTxt && pitchTxt) ? `${rollTxt} / ${pitchTxt}` : null;
+    const sensorParts = [distTxt, tiltTxt].filter(Boolean);
+    setText(document.getElementById('ov-r-sensors'), sensorParts.length ? sensorParts.join(' · ') : '—');
     const rawCharger = s.dock?.charger_status ? s.dock.charger_status.replaceAll('simulated_', '').replaceAll('SIMULATED_', '').replaceAll('_', ' ').toLowerCase() : null;
     const dockLabel = s.atDock ? 'Docked'
       : s.connectivity?.dock?.status === 'online' ? (rawCharger ? rawCharger[0].toUpperCase() + rawCharger.slice(1) : 'Online')

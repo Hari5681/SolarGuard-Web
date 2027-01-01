@@ -88,6 +88,18 @@ document.addEventListener('DOMContentLoaded', () => {
     SG.toast('Benchmark complete', 'healthy');
   });
 
-  loadScenarios();
-  loadRuns();
+  let simLoaded = false;
+  function ensureLoaded() {
+    if (simLoaded) return;
+    simLoaded = true;
+    loadScenarios();
+    loadRuns();
+  }
+  window.addEventListener('sg:tab-change', (e) => {
+    if (e.detail?.tab === 'simulation') ensureLoaded();
+  });
+  if (!document.querySelector('[data-tab-panel="simulation"]') ||
+      document.querySelector('.tab-panel[data-tab-panel="simulation"]')?.classList.contains('active')) {
+    ensureLoaded();
+  }
 });

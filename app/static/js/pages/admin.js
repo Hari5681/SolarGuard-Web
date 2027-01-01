@@ -63,5 +63,17 @@ document.addEventListener('DOMContentLoaded', () => {
     } else SG.toast(res.data.error || 'Enrollment blocked', 'critical');
   });
 
-  load();
+  let adminLoaded = false;
+  function ensureAdminLoaded() {
+    if (adminLoaded) return;
+    adminLoaded = true;
+    load();
+  }
+  window.addEventListener('sg:tab-change', (e) => {
+    if (e.detail?.tab === 'users' || e.detail?.tab === 'audit') ensureAdminLoaded();
+  });
+  if (document.querySelector('.tab-panel[data-tab-panel="users"]')?.classList.contains('active') ||
+      document.querySelector('.tab-panel[data-tab-panel="audit"]')?.classList.contains('active')) {
+    ensureAdminLoaded();
+  }
 });

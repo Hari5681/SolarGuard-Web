@@ -1,4 +1,4 @@
-"""Consolidated 7-item Jinja2 page routes (legacy paths redirect cleanly)."""
+"""Consolidated 6-item Jinja2 page routes (legacy paths redirect cleanly)."""
 from flask import Blueprint, current_app, redirect, render_template, send_from_directory, url_for
 from app.auth import require_login
 
@@ -50,40 +50,39 @@ def legacy_ai_faults():
     return redirect(url_for('pages.ai_faults'))
 
 
-# 4. Robot & Cleaning
-@pages_bp.route('/robot-cleaning')
+# 4. Robot & Warehouse
+@pages_bp.route('/robot-warehouse')
 @require_login
-def robot_cleaning():
-    return render_template('robot_cleaning.html', active_page='robot_cleaning', page_title='Robot & Cleaning')
+def robot_warehouse():
+    return render_template('robot_cleaning.html', active_page='robot_warehouse', page_title='Robot & Warehouse')
 
 
+@pages_bp.route('/robot-cleaning')
 @pages_bp.route('/robot-dock')
 @pages_bp.route('/work-orders')
-def legacy_robot_cleaning():
-    return redirect(url_for('pages.robot_cleaning'))
+def legacy_robot_warehouse():
+    return redirect(url_for('pages.robot_warehouse'))
 
 
-# 5. Analytics & Reports
+# 5. Analytics
 @pages_bp.route('/analytics')
 @require_login
 def analytics():
-    return render_template('analytics.html', active_page='analytics', page_title='Analytics & Reports')
+    return render_template('analytics.html', active_page='analytics', page_title='Analytics')
 
 
-# 6. Simulation
-@pages_bp.route('/simulation')
-@require_login
-def simulation():
-    return render_template('simulation.html', active_page='simulation', page_title='Simulation')
-
-
-# 7. Settings (includes admin, devices, security audit, backup info)
+# 6. Settings (includes Simulation, Thresholds, Users & Devices, Audit & Storage)
 @pages_bp.route('/settings')
 @require_login
 def settings():
     return render_template('settings.html', active_page='settings', page_title='Settings')
 
 
+@pages_bp.route('/simulation')
+def legacy_simulation():
+    return redirect(url_for('pages.settings', tab='simulation'))
+
+
 @pages_bp.route('/admin')
 def legacy_admin():
-    return redirect(url_for('pages.settings'))
+    return redirect(url_for('pages.settings', tab='users'))

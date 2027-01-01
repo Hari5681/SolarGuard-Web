@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="tabs reveal" data-tabs>
+<div class="tabs reveal" data-tabs data-sync-url>
   <button type="button" class="tab-btn active" data-tab="inspection">Inspection &amp; Evidence</button>
   <button type="button" class="tab-btn" data-tab="faults">Faults &amp; Maintenance</button>
   <button type="button" class="tab-btn" data-tab="models">Models &amp; Pipeline</button>
@@ -9,9 +9,10 @@
 <div>
   <!-- Tab 1: Inspection & Evidence -->
   <div class="tab-panel active" data-tab-panel="inspection">
-    <div class="status-banner" id="ai-model-banner" style="justify-content:space-between">
-      <span>Checking model registry…</span>
-      <button type="button" class="btn btn-sm" data-open-tab="models">View model status &rarr;</button>
+    <div class="compact-status-strip" id="ai-model-banner">
+      <span class="pill" id="ai-model-pill">Checking models…</span>
+      <span class="muted" id="ai-model-note" style="font-size:12.5px"></span>
+      <button type="button" class="btn btn-sm" data-open-tab="models" style="margin-left:auto">Models &rarr;</button>
     </div>
     <section class="section">
       <div class="section-header">

@@ -93,9 +93,29 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         csrf = self._login('admin_it', 'AdminPass!2026')
         hdr = {'X-CSRF-Token': csrf}
 
-        # Consolidated settings & legacy /admin redirect
+        # Consolidated settings & legacy redirects
         self.assertEqual(self.client.get('/settings').status_code, 200)
         self.assertEqual(self.client.get('/admin').status_code, 302)
+        self.assertEqual(self.client.get('/simulation').status_code, 302)
+        self.assertEqual(self.client.get('/robot-cleaning').status_code, 302)
+
+        # v0.8 AI diagnostics, thresholds, and cleaning comparison endpoints
+        diag = self.client.get('/web-api/ai/diagnostics?origin=device')
+        self.assertEqual(diag.status_code, 200)
+        self.assertIn('thresholds', diag.get_json())
+
+        thr_get = self.client.get('/web-api/analytics/thresholds')
+        self.assertEqual(thr_get.status_code, 200)
+        self.assertEqual(thr_get.get_json()['low_perf_ratio'], 0.80)
+        thr_bad = self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.92, 'recovery_perf_ratio': 0.80})
+        self.assertEqual(thr_bad.status_code, 422)
+        thr_ok = self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.78, 'robot_energy_wh': 2.8})
+        self.assertEqual(thr_ok.status_code, 200)
+        self.assertEqual(thr_ok.get_json()['low_perf_ratio'], 0.78)
+
+        cc_dev = self.client.get('/web-api/analytics/cleaning-comparison?origin=device')
+        self.assertEqual(cc_dev.status_code, 200)
+        self.assertEqual(cc_dev.get_json()['comparisons'], [])
 
         # v0.4 AI pipeline & statistical predictive endpoints
         pipe = self.client.get('/web-api/ai/pipeline-status')
@@ -211,6 +231,7 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get('/web-api/audit/security').status_code, 403)
         self.assertEqual(self.client.post('/web-api/maintenance', headers=hdr, json={'panel_id': 'SG-P01', 'description': 'nope'}).status_code, 403)
         self.assertEqual(self.client.post('/web-api/simulation/runs', headers=hdr, json={'scenario': 'healthy'}).status_code, 403)
+        self.assertEqual(self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.75}).status_code, 403)
 
 
 if __name__ == '__main__':

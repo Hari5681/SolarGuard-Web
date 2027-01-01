@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="tabs reveal" data-tabs>
-  <button type="button" class="tab-btn active" data-tab="prefs">Preferences &amp; Connection</button>
+<div class="tabs reveal" data-tabs data-sync-url>
+  <button type="button" class="tab-btn active" data-tab="prefs">Preferences</button>
+  <button type="button" class="tab-btn" data-tab="simulation">Simulation</button>
+  <button type="button" class="tab-btn" data-tab="thresholds">Thresholds</button>
   <button type="button" class="tab-btn" data-tab="users">Users &amp; Devices</button>
-  <button type="button" class="tab-btn" data-tab="audit">Backup, Retention &amp; Audit</button>
+  <button type="button" class="tab-btn" data-tab="audit">Audit &amp; Storage</button>
 </div>
 
 <div>
@@ -41,25 +43,116 @@
         </div>
 
         <div>
-          <div class="section-header"><div><h2 class="section-title">Backend connectivity</h2></div></div>
+          <div class="section-header"><div><h2 class="section-title">System status</h2></div></div>
           <div>
-            <div class="kv-row"><span class="kv-key">Web version</span><span class="kv-val">{{ app_version }} (Flask)</span></div>
+            <div class="kv-row"><span class="kv-key">Web version</span><span class="kv-val">v0.8.0 (Flask)</span></div>
             <div class="kv-row"><span class="kv-key">Backend URL</span><span class="kv-val mono">{{ backend_url }}</span></div>
             <div class="kv-row"><span class="kv-key">Backend health</span><span class="kv-val" id="set-health">—</span></div>
             <div class="kv-row"><span class="kv-key">Operator context</span><span class="kv-val">{{ current_user.username if current_user else '—' }} ({{ current_user.role if current_user else '—' }})</span></div>
-            <div class="kv-row"><span class="kv-key">Hardware actuation</span><span class="kv-val" style="color:var(--critical)">Disabled (403)</span></div><button type="button" class="btn btn-sm" id="test-cmd-block-btn">Check command restriction</button>
+            <div class="kv-row"><span class="kv-key">Hardware actuation</span><span class="kv-val" style="color:var(--critical)">Disabled (403)</span></div>
+            <div style="margin-top:10px"><button type="button" class="btn btn-sm" id="test-cmd-block-btn">Verify command block</button></div>
           </div>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- Tab 2: Users & Devices -->
+  <!-- Tab 2: Simulation (moved out of primary nav; lazy-loaded) -->
+  <div class="tab-panel" data-tab-panel="simulation">
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Simulation controls</h2>
+          <p class="section-subtitle">Synthetic readings only · never mixed into real Device views</p>
+        </div>
+        <span class="pill pill-info">Virtual clock</span>
+      </div>
+      <form id="sim-create-form" class="glass-panel glass-panel-flat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end">
+        <div class="field">
+          <label for="sim-scenario">Scenario</label>
+          <select class="select" id="sim-scenario"></select>
+        </div>
+        <div class="field">
+          <label for="sim-policy">Cleaning policy</label>
+          <select class="select" id="sim-policy">
+            <option value="evidence_gated">evidence_gated</option>
+            <option value="electrical_threshold">electrical_threshold</option>
+            <option value="fixed_schedule">fixed_schedule</option>
+            <option value="no_clean">no_clean</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sim-seed">Seed</label>
+          <input class="input" id="sim-seed" type="number" value="42">
+        </div>
+        <div class="field">
+          <label><input type="checkbox" id="sim-ingest" checked> Record simulation readings</label>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="submit">Run to completion</button>
+          <button class="btn" type="button" id="sim-step-create-btn">Step-by-step</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Run history</h2></div>
+        <button class="btn btn-sm" id="sim-refresh-btn">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Run ID</th><th>Scenario</th><th>Policy</th><th>State</th><th>Step</th><th>Virtual time</th><th>Controls</th></tr></thead>
+          <tbody id="sim-runs-body"><tr><td colspan="7" class="muted">Open tab to load…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Policy benchmark</h2><p class="section-subtitle">Compares 4 policies over identical seeds (synthetic only)</p></div>
+        <button class="btn btn-primary btn-sm" id="sim-run-bench-btn">Run paired benchmark</button>
+      </div>
+      <div id="sim-bench-bars" style="margin-bottom:14px"></div>
+      <div id="sim-bench-summary" class="muted">No benchmark executed in this session yet.</div>
+    </section>
+  </div>
+
+  <!-- Tab 3: Configurable AI & Anomaly Thresholds -->
+  <div class="tab-panel" data-tab-panel="thresholds">
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Diagnostic &amp; cleaning thresholds</h2>
+          <p class="section-subtitle">Persisted in SQLite v8 · validated bounds protect safety interlocks</p>
+        </div>
+        <span class="pill" id="thr-meta-pill">Not loaded</span>
+      </div>
+      <form id="thr-form" class="glass-panel glass-panel-flat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:end">
+        <div class="field"><label for="thr-low">Low performance ratio (0.50–0.95)</label><input class="input" id="thr-low" type="number" step="0.01" min="0.50" max="0.95" required></div>
+        <div class="field"><label for="thr-rec">Recovery ratio (0.60–0.99)</label><input class="input" id="thr-rec" type="number" step="0.01" min="0.60" max="0.99" required></div>
+        <div class="field"><label for="thr-crit">Critical ratio (0.20–0.75)</label><input class="input" id="thr-crit" type="number" step="0.01" min="0.20" max="0.75" required></div>
+        <div class="field"><label for="thr-light">Min light threshold (0.05–0.80)</label><input class="input" id="thr-light" type="number" step="0.01" min="0.05" max="0.80" required></div>
+        <div class="field"><label for="thr-pers">Persistence samples (2–10)</label><input class="input" id="thr-pers" type="number" step="1" min="2" max="10" required></div>
+        <div class="field"><label for="thr-temp">Temp warning °C (40–95)</label><input class="input" id="thr-temp" type="number" step="0.5" min="40" max="95" required></div>
+        <div class="field"><label for="thr-slope">Decline slope (-0.10 to -0.0005)</label><input class="input" id="thr-slope" type="number" step="0.0005" min="-0.10" max="-0.0005" required></div>
+        <div class="field"><label for="thr-win">Cleaning window hours (0.5–24)</label><input class="input" id="thr-win" type="number" step="0.5" min="0.5" max="24" required></div>
+        <div class="field"><label for="thr-rob">Robot energy Wh (0.1–50)</label><input class="input" id="thr-rob" type="number" step="0.1" min="0.1" max="50" required></div>
+        <div class="field"><label for="thr-bat">Battery reserve % (15–80)</label><input class="input" id="thr-bat" type="number" step="1" min="15" max="80" required></div>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="submit">Save thresholds</button>
+          <button class="btn" type="button" id="thr-reload-btn">Reload</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Tab 4: Users & Devices -->
   <div class="tab-panel" data-tab-panel="users">
     <section class="section">
       <div class="grid-2">
         <div>
-          <div class="section-header"><div><h2 class="section-title">Create user account</h2><p class="section-subtitle">Salted scrypt password hashing (admin role)</p></div></div>
+          <div class="section-header"><div><h2 class="section-title">Create user account</h2><p class="section-subtitle">Salted scrypt hashing (admin role)</p></div></div>
           <form id="admin-user-form" style="display:flex;flex-direction:column;gap:12px">
             <div class="field"><label for="u-name">Username</label><input class="input" id="u-name" required></div>
             <div class="field"><label for="u-pass">Password (min 8 chars)</label><input class="input" id="u-pass" type="password" required minlength="8"></div>
@@ -72,7 +165,7 @@
         </div>
 
         <div>
-          <div class="section-header"><div><h2 class="section-title">Enroll device credential</h2><p class="section-subtitle">Origin-isolated per-device bearer tokens</p></div></div>
+          <div class="section-header"><div><h2 class="section-title">Enroll device credential</h2><p class="section-subtitle">Origin-isolated per-node bearer tokens</p></div></div>
           <form id="admin-dev-form" style="display:flex;flex-direction:column;gap:12px">
             <div class="grid-2" style="gap:12px">
               <div class="field"><label for="d-node">Node ID</label><select class="select" id="d-node"><option>SG-PANEL</option><option>SG-ROBOT</option><option>SG-VISION</option><option>SG-DOCK</option><option>SG-HUB</option></select></div>
@@ -90,23 +183,23 @@
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr><th>Node</th><th>Origin</th><th>Connectivity</th><th>Last seen</th><th>Actions</th></tr></thead>
-          <tbody id="admin-devices-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+          <tbody id="admin-devices-body"><tr><td colspan="5" class="muted">Open tab to load…</td></tr></tbody>
         </table>
       </div>
     </section>
   </div>
 
-  <!-- Tab 3: Backup, Retention & Security Audit -->
+  <!-- Tab 5: Audit & Storage -->
   <div class="tab-panel" data-tab-panel="audit">
     <section class="section">
       <div class="grid-2">
         <div class="glass-panel glass-panel-flat">
           <h3 style="margin:0 0 8px;font-size:15px">Data retention</h3>
-          <p class="muted" style="margin:0;font-size:13px">SQLite WAL storage uses explicit dry-run pruning via <code>backend.database.prune_events()</code> defaulting to <code>simulated</code> events older than 30 days. Device measurements are preserved unless explicitly selected.</p>
+          <p class="muted" style="margin:0;font-size:13px">SQLite WAL storage uses dry-run-default pruning via <code>backend.database.prune_events()</code> targeting <code>simulated</code> events older than 30 days.</p>
         </div>
         <div class="glass-panel glass-panel-flat">
           <h3 style="margin:0 0 8px;font-size:15px">Backup &amp; recovery</h3>
-          <p class="muted" style="margin:0;font-size:13px">Consistent online backups use SQLite's backup API via <code>backend.database.backup_database()</code>. See <code>docs/BACKUP_AND_RECOVERY.md</code> in SolarGuard-Backend.</p>
+          <p class="muted" style="margin:0;font-size:13px">Consistent online backups use SQLite's backup API via <code>backend.database.backup_database()</code>.</p>
         </div>
       </div>
     </section>
@@ -115,7 +208,7 @@
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>Resource</th><th>Outcome</th><th>Detail</th></tr></thead>
-          <tbody id="admin-audit-body"><tr><td colspan="6" class="muted">—</td></tr></tbody>
+          <tbody id="admin-audit-body"><tr><td colspan="6" class="muted">Open tab to load…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -124,5 +217,6 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/pages/settings.js"></script>
+<script src="/static/js/pages/sim.js"></script>
 <script src="/static/js/pages/admin.js"></script>
 {% endblock %}

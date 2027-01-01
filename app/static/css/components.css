@@ -49,19 +49,32 @@
 /* Selective frosted glass surface */
 .glass-panel {
   background: var(--surface-elevated);
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  padding: 22px 24px;
-  transition: transform 0.28s var(--ease-spring), border-color 0.28s ease, box-shadow 0.28s ease;
+  padding: 20px 22px;
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .glass-panel:hover {
   border-color: var(--divider-strong);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
 }
 .glass-panel-flat:hover { transform: none; box-shadow: none; }
+
+/* Compact inline status strip (replaces oversized banners) */
+.compact-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  border: 1px solid var(--glass-border);
+}
 
 /* Status pills & beacons */
 .pill {

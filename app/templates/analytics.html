@@ -29,9 +29,10 @@
 <section class="section reveal reveal-2">
   <div class="section-header">
     <div>
-      <h2 class="section-title">Performance trends &amp; cleaning recommendations</h2>
-      <p class="section-subtitle">Explainable statistical OLS trend &amp; energy recovery vs robot consumption</p>
+      <h2 class="section-title">Performance trends &amp; cleaning priority</h2>
+      <p class="section-subtitle">OLS trend, net energy gain vs robot cost &amp; ranked maintenance order</p>
     </div>
+    <a class="btn btn-sm" href="/settings?tab=thresholds">Configure thresholds</a>
   </div>
   <div class="table-wrap">
     <table class="data-table">
@@ -41,16 +42,32 @@
   </div>
 </section>
 
-<section class="section reveal reveal-3">
+<section class="section reveal reveal-2">
   <div class="section-header">
-    <div><h2 class="section-title">Synthetic policy benchmarks</h2><p class="section-subtitle">Persisted 4-policy comparisons (not measured field savings)</p></div>
+    <div>
+      <h2 class="section-title">Before / after cleaning comparison</h2>
+      <p class="section-subtitle" id="an-cc-note">Recorded paired jobs for the selected source</p>
+    </div>
   </div>
   <div class="table-wrap">
     <table class="data-table">
-      <thead><tr><th>Benchmark ID</th><th>Created</th><th>Scenarios</th><th>Seeds</th><th>Export</th></tr></thead>
-      <tbody id="an-bench-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+      <thead><tr><th>Job ID</th><th>Panel</th><th>State</th><th>Before</th><th>After</th><th>Delta</th><th>Updated</th></tr></thead>
+      <tbody id="an-cc-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
     </table>
   </div>
+</section>
+
+<section class="section reveal reveal-3" id="an-bench-section">
+  <details id="an-bench-details">
+    <summary style="cursor:pointer;font-weight:600;font-size:15px;padding:4px 0">Synthetic policy benchmarks <span class="faint" style="font-weight:400;font-size:12.5px">· load on demand</span></summary>
+    <p class="section-subtitle" style="margin:6px 0 14px">Persisted 4-policy comparisons (not measured field savings)</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Benchmark ID</th><th>Created</th><th>Scenarios</th><th>Seeds</th><th>Export</th></tr></thead>
+        <tbody id="an-bench-body"><tr><td colspan="5" class="muted">Open to load…</td></tr></tbody>
+      </table>
+    </div>
+  </details>
 </section>
 {% endblock %}
 {% block scripts %}<script src="/static/js/pages/analytics.js"></script>{% endblock %}
