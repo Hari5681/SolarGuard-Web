@@ -1,4 +1,10 @@
-# SolarGuard Web v0.8 (Advanced Engineering Edition) — Review & Verification
+# SolarGuard Web v0.8 (Tactile Bento Glass · Solar Amber & Deep Slate) — Review & Verification
+
+Visual overhaul adopting a **Tactile Bento Glass** aesthetic (detached floating frosted-glass
+sidebar and pill topbar, warm alabaster light canvas & obsidian-slate dark canvas with subtle
+radial atmospheric washes, specular top rims, rounded bento tiles, **Solar Amber** primary accent
+with `#0F172A` high-contrast active text, **Eco Teal** healthy/expected baseline, and **Deep Slate**
+tertiary series). Removed the external Google Fonts request in `login.html` for faster offline load.
 
 Captured with headless **Google Chrome (`chrome.exe`) via CDP** against an isolated ephemeral
 `SolarGuard-Backend` (schema v8, OpenAPI `0.8.1`, 71 paths) subprocess seeded with one `recovery`
@@ -26,9 +32,10 @@ Legacy routes (`/array`, `/ai-inspection`, `/faults`, `/robot-cleaning`, `/robot
 | OpenCV 640×480 CPU probe (10 synthetic runs; **not accuracy**) | 9-feat `4.27–10.77 ms` p50 · 14-feat `7.89–19.57 ms` p50 · centroid lookup `0.03–0.07 ms` p50 |
 | Backend process tree RSS memory | `28.8–28.9 MB` |
 | Web process tree RSS memory | `45.4 MB` |
-| Desktop Light `loadEventEnd` — Overview / Solar Panels | `146–175 ms` / `100–131 ms` |
-| Desktop Light `loadEventEnd` — AI & Faults / Robot & Warehouse | `159–203 ms` / `112–130 ms` |
-| Desktop Light `loadEventEnd` — Analytics / Settings (Prefs / Sim / Thr) | `106–156 ms` / `96–103 ms` / `95–150 ms` / `59–115 ms` |
+| Desktop Light `loadEventEnd` — Overview / Solar Panels | `65 ms` / `55 ms` |
+| Desktop Light `loadEventEnd` — AI & Faults / Robot & Warehouse | `81 ms` / `72 ms` |
+| Desktop Light `loadEventEnd` — Analytics / Settings (Prefs / Sim / Thr) | `49 ms` / `126 ms` / `66 ms` / `50 ms` |
+| All 29 captures (desktop & mobile, light & dark) `loadEventEnd` | `35–126 ms` |
 
 ## Automated Browser Checks (29 Captures)
 - **Console errors:** `0`

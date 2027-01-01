@@ -87,7 +87,7 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         sw_data = sw.data
         self.assertEqual(sw.status_code, 200)
         sw.close()
-        self.assertIn(b'solarguard-static-v12', sw_data)
+        self.assertIn(b'solarguard-static-v13', sw_data)
         self.assertIn(b'/static/', sw_data)
         self.assertNotIn(b'web-api', sw_data.split(b'STATIC_ASSETS')[1].split(b']')[0])
 
