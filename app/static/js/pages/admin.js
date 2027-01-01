@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
       dBody.innerHTML = dRes.data.devices.map((d) => `<tr>
         <td><strong>${SG.esc(d.node_id)}</strong></td>
         <td>${SG.esc(d.data_origin)}</td>
-        <td><span class="pill ${(d.connectivity || {}).status === 'online' ? 'pill-healthy' : 'pill-critical'}">${SG.esc((d.connectivity || {}).status || 'offline')}</span></td>
+        <td><span class="pill ${(d.connectivity || {}).status === 'online' ? 'pill-healthy' : (d.connectivity || {}).status === 'stale' ? 'pill-warning' : 'pill-critical'}">${SG.esc((d.connectivity || {}).status || 'offline')}</span></td>
         <td>${SG.fmtTime(d.last_seen)}</td>
         <td><button class="btn btn-sm" data-rot="${SG.esc(d.node_id)}">Rotate</button></td>
       </tr>`).join('');

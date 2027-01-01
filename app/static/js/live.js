@@ -30,7 +30,12 @@ window.SGLive = (function () {
     status.atDock = (status.origin_filter !== 'simulated' || Boolean(run)) && status.robot?.state === 'docked' && status.dock?.contact_confirmed === true &&
       status.connectivity?.robot?.status === 'online' && status.connectivity?.dock?.status === 'online';
     const links = Object.values(status.connectivity?.panels || {});
-    if (links.length && links.every(link => link.status !== 'online')) setConnBadge('stale', 'last readings');
+    const allNodeLinks = [
+      ...links,
+      status.connectivity?.robot,
+      status.connectivity?.dock,
+    ].filter(Boolean);
+    if (allNodeLinks.length && allNodeLinks.every(link => link.status !== 'online')) setConnBadge('stale', 'last readings');
     const key = JSON.stringify([status.panels, status.robot, status.dock, status.vision, status.simulation, status.faults,
       links.map(link => link.status),status.connectivity?.robot?.status,status.connectivity?.dock?.status]);
     if (key === lastSnapshot) return;

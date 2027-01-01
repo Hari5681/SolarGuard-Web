@@ -7,7 +7,10 @@
           <h2 class="section-title">Site map</h2>
           <p class="section-subtitle" id="site-age">—</p>
         </div>
-        <span class="pill pill-info">Motors disabled</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <span class="pill pill-info" id="rb-origin-pill">—</span>
+          <span class="pill" id="rb-conn-pill">Offline</span>
+        </div>
       </div>
       <div class="glass-panel glass-panel-flat topology-wrap">
         {% with compact=false %}{% include '_site_map.html' %}{% endwith %}
@@ -21,13 +24,29 @@
     <section class="section">
       <div class="robot-details">
         <div>
-          <div class="section-header"><div><h2 class="section-title">Robot status</h2></div></div>
+          <div class="section-header">
+            <div><h2 class="section-title">Robot status</h2></div>
+            <span class="pill" id="rb-quality-pill">—</span>
+          </div>
           <div id="robot-kv-list">
+            <div class="kv-row"><span class="kv-key">Connection status</span><span class="kv-val" id="rb-conn-text">Offline</span></div>
+            <div class="kv-row"><span class="kv-key">Last telemetry update</span><span class="kv-val" id="rb-last-update">—</span></div>
             <div class="kv-row"><span class="kv-key">State</span><span class="kv-val" id="rb-state">—</span></div>
             <div class="kv-row"><span class="kv-key">Target panel</span><span class="kv-val" id="rb-target">—</span></div>
             <div class="kv-row"><span class="kv-key">Battery</span><span class="kv-val" id="rb-soc">—</span></div>
             <div class="kv-row"><span class="kv-key">Confirmed location</span><span class="kv-val" id="rb-pos">—</span></div>
             <div class="kv-row"><span class="kv-key">Obstacle / E-stop</span><span class="kv-val" id="rb-safety">—</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Phase 02 sensors (SG-ROBOT)</h2><p class="section-subtitle" id="rb-source-note">No real hardware telemetry received yet</p></div></div>
+          <div>
+            <div class="kv-row"><span class="kv-key">Ultrasonic distance</span><span class="kv-val tabular" id="rb-distance">—</span></div>
+            <div class="kv-row"><span class="kv-key">MPU6050 roll</span><span class="kv-val tabular" id="rb-roll">—</span></div>
+            <div class="kv-row"><span class="kv-key">MPU6050 pitch</span><span class="kv-val tabular" id="rb-pitch">—</span></div>
+            <div class="kv-row"><span class="kv-key">Obstacle warning</span><span class="kv-val" id="rb-obstacle-warn">—</span></div>
+            <div class="kv-row"><span class="kv-key">Tilt warning</span><span class="kv-val" id="rb-tilt-warn">—</span></div>
+            <div class="kv-row"><span class="kv-key">Sensor faults</span><span class="kv-val" id="rb-sensor-faults">—</span></div>
           </div>
         </div>
         <div>
@@ -37,6 +56,11 @@
             <div class="kv-row"><span class="kv-key">Motion disabled</span><span class="kv-val" id="dk-motion">—</span></div>
             <div class="kv-row"><span class="kv-key">Charge permission</span><span class="kv-val" id="dk-charge">—</span></div>
             <div class="kv-row"><span class="kv-key">Charger status</span><span class="kv-val" id="dk-status">—</span></div>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap" aria-label="Disabled hardware controls">
+            <button type="button" class="btn btn-sm" id="ctrl-move-disabled" disabled title="Physical motor driver not installed (HTTP 403 HARDWARE_ACTUATION_DISABLED)">Move disabled</button>
+            <button type="button" class="btn btn-sm" id="ctrl-clean-disabled" disabled title="Physical cleaning disabled (HTTP 403 HARDWARE_ACTUATION_DISABLED)">Cleaning disabled</button>
+            <button type="button" class="btn btn-sm" id="ctrl-charge-disabled" disabled title="Physical charging disabled (HTTP 403 HARDWARE_ACTUATION_DISABLED)">Charging disabled</button>
           </div>
         </div>
       </div>

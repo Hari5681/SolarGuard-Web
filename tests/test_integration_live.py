@@ -143,6 +143,68 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         self.client.post('/logout')
         self.assertEqual(self.client.get('/web-api/status').status_code, 401)
 
+    def test_sg_robot_device_telemetry_and_fault_isolation(self):
+        csrf = self._login('admin_it', 'AdminPass!2026')
+        hdr = {'X-CSRF-Token': csrf}
+        # Enroll real SG-ROBOT credential via web proxy
+        enr = self.client.post('/web-api/devices/enroll', headers=hdr, json={
+            'node_id': 'SG-ROBOT', 'data_origin': 'device', 'device_class': 'esp32',
+        })
+        self.assertEqual(enr.status_code, 201)
+        robot_tok = enr.get_json()['token']
+
+        # Ingest synthetic test frame labeled as device ONLY inside isolated ephemeral test DB
+        def post_ingest(payload):
+            req = Request(
+                f'{self.base_url}/api/v1/ingest',
+                data=json.dumps(payload).encode(),
+                headers={'Authorization': f'Bearer {robot_tok}', 'Content-Type': 'application/json'},
+            )
+            with urlopen(req, timeout=4) as resp:
+                return resp.status, json.loads(resp.read())
+
+        st, _ = post_ingest({
+            'schema_version': '0.1', 'message_type': 'robot.status', 'node_id': 'SG-ROBOT',
+            'boot_id': 'web-it-boot', 'seq': 0, 'source_time_utc': None,
+            'time_quality': 'unsynced', 'source_uptime_ms': 1200, 'quality': 'valid',
+            'reason_codes': ['OBSTACLE_DETECTED', 'MOTORS_DISABLED'], 'data_origin': 'device',
+            'state': 'obstacle_hold', 'target_panel': None, 'battery_soc': None,
+            'position_valid': False, 'obstacle': True, 'obstacle_warning': True,
+            'tilt_warning': False, 'stop_active': True, 'sensor_fault': False,
+            'mpu6050_ok': True, 'hcsr04_ok': True, 'distance_cm': 14.2,
+            'roll_deg': 2.1, 'pitch_deg': -1.4, 'led_green_on': False,
+            'buzzer_active': True, 'motor_control_enabled': False,
+        })
+        self.assertEqual(st, 200)
+        dev_view = self.client.get('/web-api/status?origin=device').get_json()
+        self.assertEqual(dev_view['robot']['distance_cm'], 14.2)
+        self.assertEqual(dev_view['robot']['roll_deg'], 2.1)
+        self.assertTrue(dev_view['robot']['obstacle_warning'])
+        self.assertEqual(dev_view['connectivity']['robot']['status'], 'online')
+
+        # Disconnected sensor update keeps unavailable values as None (never 0)
+        st2, _ = post_ingest({
+            'schema_version': '0.1', 'message_type': 'robot.status', 'node_id': 'SG-ROBOT',
+            'boot_id': 'web-it-boot', 'seq': 1, 'source_time_utc': None,
+            'time_quality': 'unsynced', 'source_uptime_ms': 3200, 'quality': 'invalid',
+            'reason_codes': ['MPU6050_DISCONNECTED', 'HCSR04_TIMEOUT', 'MOTORS_DISABLED'],
+            'data_origin': 'device', 'state': 'sensor_fault', 'target_panel': None,
+            'battery_soc': None, 'position_valid': False, 'obstacle': None,
+            'obstacle_warning': None, 'tilt_warning': None, 'stop_active': True,
+            'sensor_fault': True, 'mpu6050_ok': False, 'hcsr04_ok': False,
+            'distance_cm': None, 'roll_deg': None, 'pitch_deg': None,
+            'led_green_on': False, 'buzzer_active': False, 'motor_control_enabled': False,
+        })
+        self.assertEqual(st2, 200)
+        dev_fault = self.client.get('/web-api/status?origin=device').get_json()
+        self.assertIsNone(dev_fault['robot']['distance_cm'])
+        self.assertIsNone(dev_fault['robot']['roll_deg'])
+        self.assertTrue(dev_fault['robot']['sensor_fault'])
+
+        # Simulated view must NOT contain SG-ROBOT device readings
+        sim_view = self.client.get('/web-api/status?origin=simulated').get_json()
+        self.assertIsNone((sim_view.get('robot') or {}).get('distance_cm'))
+
     def test_viewer_role_restrictions(self):
         csrf = self._login('viewer_it', 'ViewerPass!2026')
         hdr = {'X-CSRF-Token': csrf}
