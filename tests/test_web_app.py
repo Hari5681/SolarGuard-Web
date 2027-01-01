@@ -79,6 +79,22 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         self.assertIn(b'/static/', sw_data)
         self.assertNotIn(b'web-api', sw_data.split(b'STATIC_ASSETS')[1].split(b']')[0])
 
+    def test_robot_page_exposes_phase02_sensor_fields_and_disabled_controls(self):
+        html = self.client.get('/robot-cleaning').get_data(as_text=True)
+        for field_id in (
+            'rb-origin-pill', 'rb-conn-pill', 'rb-conn-text', 'rb-last-update',
+            'rb-distance', 'rb-roll', 'rb-pitch',
+            'rb-obstacle-warn', 'rb-tilt-warn', 'rb-sensor-faults', 'rb-quality-pill',
+            'ctrl-move-disabled', 'ctrl-clean-disabled', 'ctrl-charge-disabled',
+        ):
+            self.assertIn(f'id="{field_id}"', html)
+        self.assertIn('id="ctrl-move-disabled" disabled', html)
+        self.assertIn('id="ctrl-clean-disabled" disabled', html)
+        self.assertIn('id="ctrl-charge-disabled" disabled', html)
+        ov_html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('id="ov-r-conn"', ov_html)
+        self.assertIn('id="ov-r-sensors"', ov_html)
+
 
 if __name__ == '__main__':
     unittest.main()

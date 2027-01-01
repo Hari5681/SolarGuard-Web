@@ -229,8 +229,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const r = s.robot;
     setText(document.getElementById('battery'), r?.battery_soc == null ? '—' : SG.fmtNum(r.battery_soc, 0)+'%');
     setText(document.getElementById('ov-target'), r?.target_panel || '—');
-    const robotLive = s.connectivity?.robot?.status === 'online';
+    const robotStatus = s.connectivity?.robot?.status || 'offline';
+    const robotLive = robotStatus === 'online';
+    const rConnEl = document.getElementById('ov-r-conn');
+    if (rConnEl) {
+      rConnEl.className = 'pill ' + (robotStatus === 'online' ? 'pill-healthy' : robotStatus === 'stale' ? 'pill-warning' : 'pill-critical');
+      rConnEl.textContent = robotStatus[0].toUpperCase() + robotStatus.slice(1);
+    }
     setText(document.getElementById('ov-r-mission'), robotLive ? r?.state : r?.state ? r.state+' (last)' : '—');
+    const distTxt = r?.distance_cm != null ? `${SG.fmtNum(r.distance_cm, 1)} cm` : (r ? 'UNAVAIL' : '—');
+    const rollTxt = r?.roll_deg != null ? `${SG.fmtNum(r.roll_deg, 1)}°` : null;
+    const pitchTxt = r?.pitch_deg != null ? `${SG.fmtNum(r.pitch_deg, 1)}°` : null;
+    const tiltTxt = (rollTxt && pitchTxt) ? `${rollTxt} / ${pitchTxt}` : (r ? 'UNAVAIL' : '—');
+    setText(document.getElementById('ov-r-sensors'), r ? `${distTxt} · ${tiltTxt}` : '—');
     const rawCharger = s.dock?.charger_status ? s.dock.charger_status.replaceAll('simulated_', '').replaceAll('SIMULATED_', '').replaceAll('_', ' ').toLowerCase() : null;
     const dockLabel = s.atDock ? 'Docked'
       : s.connectivity?.dock?.status === 'online' ? (rawCharger ? rawCharger[0].toUpperCase() + rawCharger.slice(1) : 'Online')
