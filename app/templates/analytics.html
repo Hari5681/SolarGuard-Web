@@ -27,6 +27,19 @@
 </section>
 
 <section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Panel contribution</h2><p class="section-subtitle">Average power share by panel (W)</p></div></div>
+      <div id="an-contrib-donut"><div class="chart-empty">Waiting for energy summary…</div></div>
+    </div>
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Fault distribution</h2><p class="section-subtitle">Open &amp; recorded faults by code</p></div></div>
+      <div id="an-fault-donut"><div class="chart-empty">No faults recorded for this source.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
   <div class="section-header">
     <div>
       <h2 class="section-title">Performance trends &amp; cleaning priority</h2>
@@ -49,6 +62,7 @@
       <p class="section-subtitle" id="an-cc-note">Recorded paired jobs for the selected source</p>
     </div>
   </div>
+  <div id="an-cc-chart" style="margin-bottom:14px"></div>
   <div class="table-wrap">
     <table class="data-table">
       <thead><tr><th>Job ID</th><th>Panel</th><th>State</th><th>Before</th><th>After</th><th>Delta</th><th>Updated</th></tr></thead>
@@ -66,6 +80,99 @@
         <thead><tr><th>Benchmark ID</th><th>Created</th><th>Scenarios</th><th>Seeds</th><th>Export</th></tr></thead>
         <tbody id="an-bench-body"><tr><td colspan="5" class="muted">Open to load…</td></tr></tbody>
       </table>
+    </div>
+  </details>
+</section>
+
+<section class="section reveal reveal-3">
+  <details id="an-research-details">
+    <summary style="cursor:pointer;font-weight:600;font-size:15px;padding:4px 0">Research Guide <span class="faint" style="font-weight:400;font-size:12.5px">· methodology, equations, architecture &amp; experimental outcomes</span></summary>
+    <div style="margin-top:12px">
+      <p class="muted" style="font-size:13px;margin:0 0 10px">SolarGuard AI couples electrical telemetry with evidence-gated visual inspection so cleaning missions dispatch only when verified soiling justifies the robot energy cost. Physical actuation remains locked (HTTP 403) during simulation and Phase 02 sensor testing.</p>
+
+      <div class="research-eq-grid">
+        <div class="research-eq-card">
+          <strong>Instantaneous Power</strong>
+          <code>P(t) = V(t) · I(t)</code>
+          <small>Calculated strictly from valid electrical samples; missing or faulted readings remain unavailable (null), never substituted with 0.</small>
+        </div>
+        <div class="research-eq-card">
+          <strong>Relative Performance</strong>
+          <code>RP(t) = P_actual(t) / P_expected(t)</code>
+          <small>Normalizes each panel against reference light and clears alerts only above recovery threshold (default 0.90).</small>
+        </div>
+        <div class="research-eq-card">
+          <strong>Trend &amp; Predictive Decline</strong>
+          <code>m = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)²</code>
+          <small>Ordinary least-squares slope over recent RP samples detects persistent gradual dust buildup versus transient cloud dips.</small>
+        </div>
+        <div class="research-eq-card">
+          <strong>Selective Cleaning Net Gain</strong>
+          <code>ΔE_net = E_gain_est − E_robot</code>
+          <small>Dispatches cleaning only when expected recovered energy over the configurable window exceeds robot travel/cleaning cost.</small>
+        </div>
+        <div class="research-eq-card">
+          <strong>AI Uncertainty Gate</strong>
+          <code>margin = d₂ − d₁ &nbsp;|&nbsp; H = −Σ pᵢ log pᵢ</code>
+          <small>Centroid distance margin (classical OpenCV) and softmax entropy (MobileNetV3) abstain to <em>unknown</em> under glare, blur, or ambiguous classes.</small>
+        </div>
+      </div>
+
+      <h3 style="font-size:14px;margin:14px 0 6px">System architecture</h3>
+      <div class="research-arch-wrap">
+        <svg class="research-arch-svg" viewBox="0 0 760 112" role="img" aria-label="SolarGuard AI end-to-end architecture diagram">
+          <defs>
+            <marker id="sgArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+            </marker>
+          </defs>
+          <rect x="8" y="20" width="128" height="72" rx="12" fill="var(--card)" stroke="var(--divider-strong)"/>
+          <text x="72" y="48" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">ESP32 Nodes</text>
+          <text x="72" y="66" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">SG-PANEL · SG-ROBOT</text>
+          <text x="72" y="80" text-anchor="middle" fill="var(--text-faint)" font-size="9">MPU6050 · HC-SR04</text>
+
+          <line x1="136" y1="56" x2="162" y2="56" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#sgArrow)"/>
+          <rect x="166" y="20" width="118" height="72" rx="12" fill="var(--card)" stroke="var(--divider-strong)"/>
+          <text x="225" y="48" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">LAN Gateway</text>
+          <text x="225" y="66" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">RFC1918 allowlist</text>
+          <text x="225" y="80" text-anchor="middle" fill="var(--text-faint)" font-size="9">Token + rate limit</text>
+
+          <line x1="284" y1="56" x2="310" y2="56" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#sgArrow)"/>
+          <rect x="314" y="20" width="136" height="72" rx="12" fill="var(--card)" stroke="var(--accent)"/>
+          <text x="382" y="48" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">Backend &amp; SQLite</text>
+          <text x="382" y="66" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">v0.1 schema · WAL</text>
+          <text x="382" y="80" text-anchor="middle" fill="var(--text-faint)" font-size="9">Origin isolation · RBAC</text>
+
+          <line x1="450" y1="56" x2="476" y2="56" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#sgArrow)"/>
+          <rect x="480" y="20" width="124" height="72" rx="12" fill="var(--card)" stroke="var(--divider-strong)"/>
+          <text x="542" y="48" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">AI Fusion</text>
+          <text x="542" y="66" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">OpenCV / MobileNet</text>
+          <text x="542" y="80" text-anchor="middle" fill="var(--text-faint)" font-size="9">fusion-rules-v1.4</text>
+
+          <line x1="604" y1="56" x2="630" y2="56" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#sgArrow)"/>
+          <rect x="634" y="20" width="118" height="72" rx="12" fill="var(--card)" stroke="var(--divider-strong)"/>
+          <text x="693" y="48" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">Web Dashboard</text>
+          <text x="693" y="66" text-anchor="middle" fill="var(--text-muted)" font-size="9.5">Flask proxy · CSRF</text>
+          <text x="693" y="80" text-anchor="middle" fill="var(--text-faint)" font-size="9">SSE + SVG analytics</text>
+        </svg>
+      </div>
+
+      <h3 style="font-size:14px;margin:14px 0 6px">Why faults occur &amp; selective cleaning decision gate</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Condition</th><th>Electrical signature</th><th>AI visual check</th><th>Policy action</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Uniform soiling / dust</strong></td><td>Persistent RP &lt; 0.80, negative OLS slope</td><td>Valid frame, <em>visible_soiling</em> / debris</td><td>Approve cleaning if ΔE_net &gt; 0 &amp; SOC safe</td></tr>
+            <tr><td><strong>Transient shade / cloud</strong></td><td>Simultaneous drop across panels or brief dip</td><td><em>shading</em> or high light variance</td><td>Hold — avoid unnecessary brush wear &amp; energy loss</td></tr>
+            <tr><td><strong>Glare / blur / wrong ROI</strong></td><td>RP drop may coexist</td><td>Quality gate flags <em>invalid</em> / <em>unknown</em></td><td>Abstain — request recapture or human review</td></tr>
+            <tr><td><strong>Visible crack / damage</strong></td><td>Persistent RP loss after cleaning</td><td><em>visible_damage</em></td><td>Block cleaning &amp; escalate maintenance ticket</td></tr>
+            <tr><td><strong>Sensor fault / offline</strong></td><td>Null fields, non-zero disconnect codes</td><td>Not trusted without electrical link</td><td>Flag unavailable; never substitute 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size:14px;margin:14px 0 6px">Recorded experimental outcomes (synthetic benchmarks)</h3>
+      <div id="an-research-outcomes" class="muted" style="font-size:12.5px">Open to load recorded benchmark outcomes (uncalibrated simulation only; no field accuracy fabricated).</div>
     </div>
   </details>
 </section>

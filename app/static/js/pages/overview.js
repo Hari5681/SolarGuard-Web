@@ -17,9 +17,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const buckets = new Map();
     events.forEach((ev) => {
       const rawTs = ev.source_time_utc || ev.event_time || ev.recorded_at || ev.ts || ev._recorded_at || '';
-      const key = Date.parse(rawTs);
-      if (!Number.isFinite(key) || !['SG-P01','SG-P02','SG-P03'].includes(ev.panel_id)) return;
-      if (!buckets.has(key)) buckets.set(key, { ts: rawTs, panels: new Map() });
+      const rawMs = Date.parse(rawTs);
+      if (!Number.isFinite(rawMs) || !['SG-P01','SG-P02','SG-P03'].includes(ev.panel_id)) return;
+      const key = Math.floor(rawMs / 1000) * 1000;
+      if (!buckets.has(key)) buckets.set(key, { ts: new Date(key).toISOString(), panels: new Map() });
       const pid = ev.panel_id || ev.source_id || 'array';
       buckets.get(key).panels.set(pid, ev);
     });
@@ -269,6 +270,36 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       document.getElementById('ov-fault-text').textContent = 'No active alerts';
       document.getElementById('ov-fault-time').textContent = '';
+    }
+
+    // Panel contribution donut (strictly real/selected-origin power readings)
+    if (window.SGCharts?.renderDonut) {
+      const panelSlices = [
+        { pid: 'SG-P01', label: 'P01', color: 'var(--p1)' },
+        { pid: 'SG-P02', label: 'P02', color: 'var(--p2)' },
+        { pid: 'SG-P03', label: 'P03', color: 'var(--p3)' },
+      ].map((m) => {
+        const p = (s.panels || {})[m.pid];
+        return { label: m.label, color: m.color, value: (p?.quality === 'valid' && Number.isFinite(Number(p.power_w))) ? Number(p.power_w) : 0 };
+      });
+      SGCharts.renderDonut(document.getElementById('ov-contrib-donut'), panelSlices, {
+        unit: 'W', digits: 2, size: 122, stroke: 16, centerLabel: 'Array power', emptyText: 'No valid panel power yet.',
+      });
+
+      const sevCounts = { critical: 0, warning: 0, info: 0 };
+      faults.forEach((f) => {
+        const k = f.severity === 'critical' ? 'critical' : f.severity === 'info' ? 'info' : 'warning';
+        sevCounts[k] += 1;
+      });
+      const faultSlices = [
+        { label: 'Critical', value: sevCounts.critical, color: 'var(--critical)' },
+        { label: 'Warning', value: sevCounts.warning, color: 'var(--warning)' },
+        { label: 'Info', value: sevCounts.info, color: 'var(--info)' },
+      ];
+      SGCharts.renderDonut(document.getElementById('ov-fault-donut'), faultSlices, {
+        unit: '', digits: 0, size: 122, stroke: 16, centerValue: `${faults.length}`, centerLabel: faults.length ? 'Open alerts' : 'Clear',
+        emptyText: 'No open faults for this source.',
+      });
     }
 
     // Cleaning queue & Before/after card (strictly from real backend sim_jobs)

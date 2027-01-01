@@ -170,7 +170,7 @@ def alerts_action(action):
 @proxy_bp.route('/ai/<path:subpath>')
 @require_login
 def ai_get(subpath):
-    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary', 'inferences', 'diagnostics'}
+    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary', 'inferences', 'diagnostics', 'benchmark-cpu'}
     if subpath not in allowed:
         return jsonify({'error': 'Not found'}), 404
     return _forward('GET', f'/api/v1/ai/{subpath}', params=request.args.to_dict(flat=True))
@@ -308,6 +308,20 @@ def sim_benchmark_detail(bench_id):
 @require_login
 def sim_benchmark_csv(bench_id):
     return _forward('GET', f'/api/v1/simulation/benchmarks/{bench_id}/export.csv')
+
+
+@proxy_bp.route('/simulation/interactive/step', methods=['POST'])
+@require_login
+@require_csrf
+def sim_interactive_step():
+    return _forward('POST', '/api/v1/simulation/interactive/step', json_body=request.get_json(silent=True) or {})
+
+
+@proxy_bp.route('/simulation/interactive/reset', methods=['POST'])
+@require_login
+@require_csrf
+def sim_interactive_reset():
+    return _forward('POST', '/api/v1/simulation/interactive/reset', json_body=request.get_json(silent=True) or {})
 
 
 @proxy_bp.route('/export.csv')

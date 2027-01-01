@@ -117,10 +117,30 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         self.assertEqual(cc_dev.status_code, 200)
         self.assertEqual(cc_dev.get_json()['comparisons'], [])
 
-        # v0.4 AI pipeline & statistical predictive endpoints
+        # v0.8 AI pipeline, CPU timing probe & statistical predictive endpoints
         pipe = self.client.get('/web-api/ai/pipeline-status')
         self.assertEqual(pipe.status_code, 200)
         self.assertIn('mobilenet_v3_small', pipe.get_json())
+
+        bench_cpu = self.client.get('/web-api/ai/benchmark-cpu')
+        self.assertEqual(bench_cpu.status_code, 200)
+        self.assertIn('ok', bench_cpu.get_json())
+
+        # v0.8 Interactive Physics Simulation Lab (isolated to simulated origin)
+        lab_step = self.client.post('/web-api/simulation/interactive/step', headers=hdr, json={
+            'sunlight': 0.9, 'ambient_temp_c': 32, 'dust_pct': 35, 'shading_pct': 0,
+            'target_panel': 'SG-P02', 'sensor_fault_panel': 'SG-P03',
+            'robot_battery_soc': 72, 'obstacle': True, 'speed': 2,
+        })
+        self.assertEqual(lab_step.status_code, 200)
+        lab_data = lab_step.get_json()
+        self.assertEqual(lab_data['data_origin'], 'simulated')
+        self.assertIsNone(lab_data['panels']['SG-P03']['power_w'])
+        self.assertFalse(lab_data['physical_actuation_enabled'])
+        self.assertFalse(any(self.client.get('/web-api/status?origin=device').get_json()['panels'].values()))
+        lab_rst = self.client.post('/web-api/simulation/interactive/reset', headers=hdr, json={})
+        self.assertEqual(lab_rst.status_code, 200)
+        self.assertTrue(lab_rst.get_json()['reset'])
 
         pred = self.client.get('/web-api/analytics/predictive?origin=simulated')
         self.assertEqual(pred.status_code, 200)
@@ -231,6 +251,8 @@ class LiveBackendIntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get('/web-api/audit/security').status_code, 403)
         self.assertEqual(self.client.post('/web-api/maintenance', headers=hdr, json={'panel_id': 'SG-P01', 'description': 'nope'}).status_code, 403)
         self.assertEqual(self.client.post('/web-api/simulation/runs', headers=hdr, json={'scenario': 'healthy'}).status_code, 403)
+        self.assertEqual(self.client.post('/web-api/simulation/interactive/step', headers=hdr, json={'sunlight': 0.8}).status_code, 403)
+        self.assertEqual(self.client.post('/web-api/simulation/interactive/reset', headers=hdr, json={}).status_code, 403)
         self.assertEqual(self.client.post('/web-api/analytics/thresholds', headers=hdr, json={'low_perf_ratio': 0.75}).status_code, 403)
 
 

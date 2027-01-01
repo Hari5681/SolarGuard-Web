@@ -62,7 +62,80 @@
     <section class="section">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Simulation controls</h2>
+          <h2 class="section-title">Interactive physics simulation lab</h2>
+          <p class="section-subtitle">Streams virtual readings via the canonical v0.1 API (<code>data_origin=simulated</code>)</p>
+        </div>
+        <span class="pill pill-info" id="lab-state-pill">Idle · Simulated</span>
+      </div>
+      <form id="sim-lab-form" class="glass-panel glass-panel-flat" style="display:flex;flex-direction:column;gap:14px">
+        <div class="lab-grid">
+          <div class="lab-slider-row">
+            <div class="lab-slider-head"><label for="lab-sunlight">Sunlight (relative)</label><strong id="lab-sunlight-val">0.85</strong></div>
+            <input id="lab-sunlight" type="range" min="0.05" max="1.00" step="0.05" value="0.85">
+          </div>
+          <div class="lab-slider-row">
+            <div class="lab-slider-head"><label for="lab-temp">Ambient temp (°C)</label><strong id="lab-temp-val">30 °C</strong></div>
+            <input id="lab-temp" type="range" min="10" max="65" step="1" value="30">
+          </div>
+          <div class="lab-slider-row">
+            <div class="lab-slider-head"><label for="lab-dust">Dust / soiling (%)</label><strong id="lab-dust-val">0%</strong></div>
+            <input id="lab-dust" type="range" min="0" max="85" step="5" value="0">
+          </div>
+          <div class="lab-slider-row">
+            <div class="lab-slider-head"><label for="lab-shading">Shading (%)</label><strong id="lab-shading-val">0%</strong></div>
+            <input id="lab-shading" type="range" min="0" max="85" step="5" value="0">
+          </div>
+          <div class="lab-slider-row">
+            <div class="lab-slider-head"><label for="lab-battery">Robot battery (%)</label><strong id="lab-battery-val">85%</strong></div>
+            <input id="lab-battery" type="range" min="0" max="100" step="5" value="85">
+          </div>
+        </div>
+        <div class="lab-grid">
+          <div class="field">
+            <label for="lab-target">Target panel (dust/shade)</label>
+            <select class="select" id="lab-target"><option value="SG-P01">SG-P01</option><option value="SG-P02" selected>SG-P02</option><option value="SG-P03">SG-P03</option></select>
+          </div>
+          <div class="field">
+            <label for="lab-fault">Inject sensor fault</label>
+            <select class="select" id="lab-fault"><option value="">None</option><option value="SG-P01">SG-P01 (null readings)</option><option value="SG-P02">SG-P02 (null readings)</option><option value="SG-P03">SG-P03 (null readings)</option></select>
+          </div>
+          <div class="field">
+            <label for="lab-speed">Virtual speed</label>
+            <select class="select" id="lab-speed"><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select>
+          </div>
+        </div>
+        <div class="lab-toggles">
+          <label><input type="checkbox" id="lab-obstacle"> Obstacle detected</label>
+          <label><input type="checkbox" id="lab-offline"> Simulate offline link (drop packets)</label>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary btn-sm" type="button" id="lab-step-btn">Step once</button>
+          <button class="btn btn-sm" type="button" id="lab-toggle-btn">Auto-stream</button>
+          <button class="btn btn-sm" type="button" id="lab-snap-btn">Save snapshot</button>
+          <button class="btn btn-sm" type="button" id="lab-reset-btn">Reset lab</button>
+          <span class="muted tabular" id="lab-meta-out" style="font-size:12px;margin-left:auto">No steps emitted yet</span>
+        </div>
+      </form>
+      <div class="grid-2" style="margin-top:14px">
+        <div class="glass-panel glass-panel-flat">
+          <div id="lab-power-chart"><div class="chart-empty">Step or stream to plot array power (W).</div></div>
+        </div>
+        <div class="glass-panel glass-panel-flat">
+          <div id="lab-battery-chart"><div class="chart-empty">Step or stream to plot robot battery (%).</div></div>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:12px" id="lab-snap-wrap" hidden>
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Label</th><th>Sunlight</th><th>Dust / Shade</th><th>Power (W)</th><th>Expected (W)</th><th>Ratio</th><th>Battery</th></tr></thead>
+          <tbody id="lab-snapshots-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Scenario batch runner</h2>
           <p class="section-subtitle">Synthetic readings only · never mixed into real Device views</p>
         </div>
         <span class="pill pill-info">Virtual clock</span>

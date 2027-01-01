@@ -87,7 +87,7 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         sw_data = sw.data
         self.assertEqual(sw.status_code, 200)
         sw.close()
-        self.assertIn(b'solarguard-static-v11', sw_data)
+        self.assertIn(b'solarguard-static-v12', sw_data)
         self.assertIn(b'/static/', sw_data)
         self.assertNotIn(b'web-api', sw_data.split(b'STATIC_ASSETS')[1].split(b']')[0])
 
@@ -107,17 +107,32 @@ class SolarGuardWebUnitTests(unittest.TestCase):
         ov_html = self.client.get('/').get_data(as_text=True)
         self.assertIn('id="ov-r-conn"', ov_html)
         self.assertIn('id="ov-r-sensors"', ov_html)
+        self.assertIn('id="ov-contrib-donut"', ov_html)
+        self.assertIn('id="ov-fault-donut"', ov_html)
         self.assertIn('href="/robot-warehouse"', ov_html)
+
+        self.assertIn('id="rb-battery-chart"', html)
+        self.assertIn('id="rb-mission-timeline"', html)
+
+        panels_html = self.client.get('/panels').get_data(as_text=True)
+        self.assertIn('value="energy_wh"', panels_html)
+
+        ai_html = self.client.get('/ai-faults').get_data(as_text=True)
+        for fid in ('fault-filter-severity', 'fault-filter-state', 'fault-filter-panel', 'ai-bench-btn'):
+            self.assertIn(f'id="{fid}"', ai_html)
 
         set_html = self.client.get('/settings').get_data(as_text=True)
         self.assertIn('data-tab="simulation"', set_html)
         self.assertIn('data-tab="thresholds"', set_html)
         self.assertIn('id="sim-create-form"', set_html)
+        self.assertIn('id="sim-lab-form"', set_html)
+        self.assertIn('id="lab-step-btn"', set_html)
+        self.assertIn('id="lab-power-chart"', set_html)
         self.assertIn('id="thr-form"', set_html)
 
         an_html = self.client.get('/analytics').get_data(as_text=True)
-        self.assertIn('id="an-cc-body"', an_html)
-        self.assertIn('id="an-bench-details"', an_html)
+        for aid in ('an-contrib-donut', 'an-fault-donut', 'an-cc-chart', 'an-cc-body', 'an-bench-details', 'an-research-details'):
+            self.assertIn(f'id="{aid}"', an_html)
 
         # Verify persistent HTTP client pool exists
         self.assertIsNotNone(self.app.extensions['backend']._pool)

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const PANEL_COLORS = { 'SG-P01': 'var(--p1)', 'SG-P02': 'var(--p2)', 'SG-P03': 'var(--p3)' };
   const METRIC_META = {
     power_w: { label: 'Power', unit: 'W', digits: 2, expected: true },
+    energy_wh: { label: 'Energy', unit: 'Wh', digits: 3, expected: false },
     voltage_v: { label: 'Voltage', unit: 'V', digits: 2, expected: false },
     current_a: { label: 'Current', unit: 'A', digits: 3, expected: false },
     panel_temp_c: { label: 'Temperature', unit: '°C', digits: 1, expected: false },
@@ -49,13 +50,21 @@ document.addEventListener('DOMContentLoaded', () => {
           el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><strong>No ${SG.esc(origin)} telemetry for ${pid}</strong>—</div>`;
           return;
         }
+        const pct = p.relative_performance == null ? null : p.relative_performance * 100;
+        const gauge = window.SGCharts?.renderRadialGauge ? SGCharts.renderRadialGauge(pct, { size: 54, stroke: 6 }) : '';
         el.innerHTML = `
           <div>
-            <div class="kv-row"><span class="kv-key">Connectivity</span><span class="kv-val"><span class="pill ${conn.status === 'online' ? 'pill-healthy' : conn.status === 'stale' ? 'pill-warning' : 'pill-critical'}">${SG.esc(conn.status)}</span></span></div>
+            <div class="panel-diag-head">
+              ${gauge}
+              <div>
+                <strong style="font-size:15px">${pid}</strong>
+                <div style="margin-top:3px"><span class="pill ${conn.status === 'online' ? 'pill-healthy' : conn.status === 'stale' ? 'pill-warning' : 'pill-critical'}">${SG.esc(conn.status)}</span></div>
+              </div>
+            </div>
             <div class="kv-row"><span class="kv-key">Voltage</span><span class="kv-val">${SG.fmtNum(p.voltage_v, 3)} V</span></div>
             <div class="kv-row"><span class="kv-key">Current</span><span class="kv-val">${SG.fmtNum(p.current_a, 4)} A</span></div>
             <div class="kv-row"><span class="kv-key">Power</span><span class="kv-val">${SG.fmtNum(p.power_w, 3)} W</span></div>
-            <div class="kv-row"><span class="kv-key">Performance</span><span class="kv-val">${p.relative_performance == null ? '—' : SG.fmtNum(p.relative_performance * 100, 1) + '%'}</span></div>
+            <div class="kv-row"><span class="kv-key">Performance</span><span class="kv-val">${pct == null ? '—' : SG.fmtNum(pct, 1) + '%'}</span></div>
             <div class="kv-row"><span class="kv-key">Expected power</span><span class="kv-val">${SG.fmtNum(p.expected_power_w, 3)} W</span></div>
           </div>
           <div>

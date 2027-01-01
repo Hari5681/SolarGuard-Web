@@ -313,6 +313,36 @@ document.addEventListener('DOMContentLoaded', () => {
     } else SG.toast(res.data?.error || 'Split failed', 'critical');
   });
 
+  document.getElementById('ai-bench-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('ai-bench-btn');
+    const out = document.getElementById('ai-bench-out');
+    if (!btn || !out) return;
+    btn.disabled = true;
+    btn.textContent = 'Measuring…';
+    const res = await SG.api('/web-api/ai/benchmark-cpu');
+    btn.disabled = false;
+    btn.textContent = 'Measure CPU latency';
+    if (!res.ok) {
+      out.innerHTML = `<div class="chart-empty">${SG.esc(res.data?.error || 'CPU timing probe failed')}</div>`;
+      return;
+    }
+    const d = res.data;
+    if (!d.ok) {
+      out.innerHTML = `<div class="chart-empty">${SG.esc(d.reason || 'Optional OpenCV runtime unavailable in backend environment')}</div>`;
+      return;
+    }
+    out.innerHTML = `<div class="glass-panel glass-panel-flat">
+      <div class="row-actions" style="justify-content:space-between;margin-bottom:8px">
+        <strong>Synthetic CPU timing probe (${SG.esc(d.probe_resolution || '640x480')} · ${SG.esc(String(d.iterations || 10))} runs)</strong>
+        <span class="pill pill-info">Latency only · not accuracy</span>
+      </div>
+      <div class="kv-row"><span class="kv-key">OpenCV 9-feature extraction</span><span class="kv-val">${d.baseline_9_feat_p50_ms != null ? SG.fmtNum(d.baseline_9_feat_p50_ms, 2) + ' ms p50 · ' + SG.fmtNum(d.baseline_9_feat_p95_ms, 2) + ' ms p95' : '—'}</span></div>
+      <div class="kv-row"><span class="kv-key">OpenCV 14-feature extraction</span><span class="kv-val">${d.extended_14_feat_p50_ms != null ? SG.fmtNum(d.extended_14_feat_p50_ms, 2) + ' ms p50 · ' + SG.fmtNum(d.extended_14_feat_p95_ms, 2) + ' ms p95' : '—'}</span></div>
+      <div class="kv-row"><span class="kv-key">Centroid lookup overhead</span><span class="kv-val">${d.centroid_lookup_p50_ms != null ? SG.fmtNum(d.centroid_lookup_p50_ms, 3) + ' ms p50' : '—'}</span></div>
+      <div class="muted" style="font-size:11.5px;margin-top:6px">${SG.esc(d.note || 'CPU timing probe using a synthetic frame only — NOT model accuracy.')}</div>
+    </div>`;
+  });
+
   document.getElementById('ai-refresh-btn')?.addEventListener('click', () => { modelsLoaded = false; load(); });
   window.addEventListener('sg:tab-change', (e) => {
     if (e.detail?.tab === 'models') loadModelsTab(false);

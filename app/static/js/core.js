@@ -196,7 +196,9 @@ window.SG = (function () {
     // Tabs (supports ?tab=<name> initial deep link and emits sg:tab-change for lazy loading)
     const urlTab = new URLSearchParams(window.location.search).get('tab');
     document.querySelectorAll('[data-tabs]').forEach((group) => {
-      const scope = group.parentElement;
+      const scope = group.parentElement.querySelectorAll('.tab-panel').length
+        ? group.parentElement
+        : (group.closest('section') || group.parentElement.parentElement || group.parentElement);
       const activate = (btn, updateUrl) => {
         const target = btn.dataset.tab;
         group.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
