@@ -44,6 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
     show('rb-soc', r?.battery_soc == null ? '—' : r.battery_soc+'%');
     show('rb-pos', s.atDock ? 'Warehouse' : '—');
     show('rb-safety', flag(r?.obstacle,'Detected','Clear')+' / '+flag(r?.stop_active,'Active','Inactive'));
+    show('rb-dist', r?.distance_cm == null ? '—' : SG.fmtNum(r.distance_cm, 1) + ' cm');
+    show('rb-tilt', (r?.roll_deg == null && r?.pitch_deg == null) ? '—' : `${SG.fmtNum(r?.roll_deg, 1)}° / ${SG.fmtNum(r?.pitch_deg, 1)}°${r?.tilt_warning ? ' (warn)' : ''}`);
+    show('rb-sensors', (r?.mpu6050_ok == null && r?.hcsr04_ok == null) ? '—' : `${flag(r?.mpu6050_ok,'OK','Fault')} / ${flag(r?.hcsr04_ok,'OK','Fault')}`);
+    show('rb-motors', r?.motor_control_enabled == null ? '—' : (r.motor_control_enabled ? 'Enabled' : 'Disabled'));
     show('dk-contact', flag(d?.contact_confirmed,'Confirmed','Open'));
     show('dk-motion', flag(d?.motion_disabled,'Yes','No'));
     show('dk-charge', flag(d?.charge_allowed,'Allowed','Disabled'));
