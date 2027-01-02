@@ -1,20 +1,52 @@
-# SolarGuard Web
+# SolarGuard Web (Python Flask + Jinja2)
 
-**Status: historical prototype preserved; independent web implementation pending backend API review.**
+Minimal glassmorphism operations console for **SolarGuard AI**, built as a thin, secure same-origin **Python Flask + Jinja2 + custom CSS + modular vanilla JS** layer over the authoritative [SolarGuard-Backend](https://github.com/Hari5681/SolarGuard-Backend) REST API.
 
-This is the separate web client repository for the SolarGuard AI final-year project. The common backend is [SolarGuard-Backend](https://github.com/Hari5681/SolarGuard-Backend); the hardware and shared project contract remain in [SolarGuard-AI](https://github.com/Hari5681/SolarGuard-AI). The mobile client is [SolarGuard-Mobile](https://github.com/Hari5681/SolarGuard-Mobile).
+- **Local Desktop workspace:** `C:\Users\hari krishna\OneDrive\Desktop\SolarGuard-Web`
+- **Historical prototype preserved:** `prototype/` (untouched)
+- **No React / Next.js / Streamlit / fabricated telemetry** — every value displayed comes strictly from SolarGuard-Backend.
 
-## Source provenance
-`prototype/` contains the existing HTML/CSS/JavaScript/PWA proof-of-concept, copied from the public master repository's `software/frontend/` at commit [bb8fc64](https://github.com/Hari5681/SolarGuard-AI/commit/bb8fc64afa46e01eefa3771e56a6389405c8e98b). It is not a new or validated web release. The original source and its history remain in the master repository.
+## Features
+- **Direct Access & Security:** Opens directly to the Pixel/Android-inspired **Blue / White / Graphite / Teal** dashboard on localhost (`SOLARGUARD_WEB_DISABLE_LOGIN=1`, token supplied via `SOLARGUARD_BACKEND_TOKEN` env var — never committed). Set `SOLARGUARD_WEB_DISABLE_LOGIN=0` to re-enable named-account login (`/login`) with server-side opaque session storage, CSRF protection, RBAC, strict CSP & security headers.
+- **7 Primary Navigation Items:** `Overview`, `Solar Panels`, `AI Vision & Faults` (inspection, evidence, confusion matrix, faults, maintenance, CPU CV/MobileNetV3-Small pipeline status), `Robot & Warehouse` (rail-less 2D site topology, warehouse LED/buzzer/OLED preview, missions, history, `403` command block), `Analytics` (energy summary, panel contribution donut, irradiance-vs-power scatter plot, before/after cleaning grouped bars, policy comparison bars, predictive OLS trends, collapsible engineering research guide, CSV/PDF exports), `Simulation Lab` (interactive physics sliders, power & battery timelines, deterministic scenarios & 4-policy benchmarks), `Settings` (data source, themes, connectivity, optional MQTT status, configurable thresholds, users, devices, retention, backup & security audit). Legacy routes redirect cleanly.
+- **Open-Source Licenses:** See [docs/OPEN_SOURCE_LICENSES.md](docs/OPEN_SOURCE_LICENSES.md). Dependency-free offline SVG charts (`app/static/js/charts.js`) preserve strict CSP (`script-src 'self'`).
+- **Performance & Real-time:** Zero external font fetches, zero floating blur orbs, diff-only overview DOM updates, authenticated SSE (`/web-api/events/stream`) with polling fallback, Light/Dark/System themes, reduced motion toggle, and static-shell-only PWA (`sw.js`).
+- **Safety:** `POST /web-api/command` forwards to backend and surfaces `403 HARDWARE_ACTUATION_DISABLED`.
 
-The prototype was originally served same-origin by the old localhost REST gateway. It uses relative API paths and the old local demo token flow. Loading it as static files alone does not provide a running monitoring application. Do not deploy it publicly; the newer v0.2 backend is being reviewed and migrated from the local Antigravity workspace. Adapt client integration only after that migration and contract verification.
+## Setup & Local Startup (Windows PowerShell)
+1. Start `SolarGuard-Backend` on `http://127.0.0.1:8765`.
+2. Run `SETUP_WINDOWS.bat` (creates `.venv` and installs `requirements.txt`).
+3. Run `START_WINDOWS.bat` and open **http://127.0.0.1:5000**.
 
-## Next phase
-- Review the published backend's API schema, authentication and role rules.
-- Build the responsive dashboard independently, consuming only the operator/client API.
-- Use a narrowly scoped same-origin development proxy if needed; never expose device credentials or put business logic in frontend code.
-- Show data provenance, quality, timestamps, connectivity, panel telemetry, inspection evidence, alarms, jobs, robot/dock status, recovery results, maintenance, history and reports.
-- Offline display must distinguish last-known values from live data. No offline queued physical actions.
-- Test accessibility, responsive layouts, authentication failures, stale data, and rejected commands. Physical actuation remains disabled.
+## Tests
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+- `tests/test_web_app.py` — Flask auth, CSRF, RBAC, headers, PWA static-only check.
+- `tests/test_integration_live.py` — End-to-end against an isolated live `SolarGuard-Backend` subprocess (simulation, origin separation, maintenance tickets, CSV/PDF, `403 HARDWARE_ACTUATION_DISABLED`, viewer role restrictions, logout).
 
-No credentials, actual private images, databases or generated measurements are included. No new web tests or hardware results are claimed. Backend work remains first.
+## Known Limitations
+- Backend ships with `NO_TRAINED_VISION_MODEL_INSTALLED` (AI inspection faithfully abstains).
+- Evidence image uploads return `503 IMAGE_DECODER_UNAVAILABLE` if Pillow/OpenCV is not installed in the backend environment.
+- Localhost-only prototype; TLS reverse proxy required before LAN/mobile exposure.
+- Never commit `.env`, passwords, tokens, databases, or private images.
+
+## Local design preview
+
+Keep SolarGuard-Web and SolarGuard-Backend as sibling checkouts. With the web dependencies installed, run `.venv\Scripts\python.exe preview.py` in SolarGuard-Web. Open http://127.0.0.1:5001. This loopback-only, direct-access preview uses an isolated temporary database and starts a gradual dust simulation with seed 11. Closing the preview discards its data. Use run.py for a configured backend.
+
+The overview shows sample windows, the selected source and last receipt time. Robot targets never establish location. The dock marker requires current contact and a docked state. Recorded robot activity and verified job results are separate. Manual image review requires an explicit observation and image quality.
+
+## Dashboard verification
+
+See the [42 screenshot gallery and regression results](docs/dashboard-review.md) for both themes, responsive layouts, performance measurements and limitations.
+
+## v0.8.3 Live Stabilization Gallery
+
+- 28 fresh Chrome headless screenshots (`1440×900` desktop & `390×844` mobile, light & dark modes across all 7 pages, `OVERFLOWS=0`): `docs/screenshots-v083/`.
+- Compact topbar provenance selector (`Simulation` / `Device` / `Replay`), one-click continuous closed-loop demo (`Start demo` / `Stop demo` on Overview and Simulation Lab), live SSE updates verified without full-page reloads.
+
+## v0.8.4 Experiment & Analytics Laboratory
+
+- 28 fresh desktop (`1440×900`) & mobile (`390×844`) Light & Dark PNG screenshots (`OVERFLOWS=0`, full-height Analytics shots with live verified cleaning pairs & policy comparisons): `docs/screenshots-v084/`.
+- Dedicated `Monitoring & Thresholds` tab in Settings; compact topbar `· stale` / `· offline` micro-indicator inside provenance pill; AI Laboratory workflow strip + `SIM-FIXTURE-NO-MODEL` distinction banner; `Sensor fault` dropdown & `Pause/Resume` controls in Simulation Lab; full Analytics lab KPIs, energy/fault donuts, power-loss recovery curve, paired before/after cleaning bars, and policy comparisons.

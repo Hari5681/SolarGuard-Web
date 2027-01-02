@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ov-v2">
+  <!-- Row 1: 4 crisp primary metrics -->
+  <section class="ov2-kpis reveal" aria-label="Key metrics">
+    <div class="ov2-kpi ov2-kpi-primary">
+      <div class="ov2-kpi-top">
+        <span class="ov2-icon ov2-icon-blue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+        </span>
+        <span class="ov2-kpi-label">Array power</span>
+      </div>
+      <div class="ov2-kpi-val"><span id="m-total-power">—</span><small>W</small></div>
+      <div class="ov2-kpi-sub" id="m-power-sub">—</div>
+    </div>
+
+    <div class="ov2-kpi">
+      <div class="ov2-kpi-top">
+        <span class="ov2-icon ov2-icon-teal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 18v-5M12 18V8M18 18v-8"/></svg>
+        </span>
+        <span class="ov2-kpi-label">Energy generated</span>
+      </div>
+      <div class="ov2-kpi-val"><span id="m-total-energy">—</span><small>Wh</small></div>
+      <div class="ov2-kpi-sub" id="m-energy-sub">Recorded cumulative</div>
+    </div>
+
+    <div class="ov2-kpi">
+      <div class="ov2-kpi-top">
+        <span class="ov2-icon ov2-icon-blue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+        </span>
+        <span class="ov2-kpi-label">Performance</span>
+      </div>
+      <div class="ov2-kpi-val"><span id="m-perf-pct">—</span></div>
+      <div class="ov2-kpi-sub" id="m-health-sub">—</div>
+    </div>
+
+    <a class="ov2-kpi ov2-kpi-link" href="/robot-cleaning">
+      <div class="ov2-kpi-top">
+        <span class="ov2-icon ov2-icon-teal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3M6 10.5v3M10 10.5v3M14 10.5v3"/></svg>
+        </span>
+        <span class="ov2-kpi-label">Robot battery</span>
+      </div>
+      <div class="ov2-kpi-val"><span id="battery">—</span></div>
+      <div class="ov2-kpi-sub" id="m-robot-sub">—</div>
+    </a>
+  </section>
+
+  <!-- Row 2: 3 streamlined panel cards -->
+  <section class="ov2-panels reveal" aria-label="Solar panels">
+    {% for pid, label in (('SG-P01', 'P01'), ('SG-P02', 'P02'), ('SG-P03', 'P03')) %}
+    <a class="ov2-panel" href="/panels?panel={{ pid }}" data-panel-card="{{ pid }}">
+      <div class="ov2-panel-media">
+        <img src="/static/img/solar-panel.jpg" alt="Solar panel {{ label }}" loading="lazy">
+      </div>
+      <div class="ov2-panel-body">
+        <div class="ov2-panel-head">
+          <span class="ov2-panel-name"><span class="ov2-dot"></span>{{ label }}</span>
+          <span class="pill" data-field="status-pill">—</span>
+        </div>
+        <div class="ov2-panel-watts"><span data-field="power">—</span><small>W</small></div>
+        <div class="ov2-panel-meta" data-field="meta">—</div>
+        <div class="ov2-meter-row">
+          <div class="prog-track"><div class="prog-fill" data-field="bar" style="width:0%"></div></div>
+          <strong data-field="perf">—</strong>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </section>
+
+  <!-- Row 3: Large power chart + Panel contribution donut -->
+  <section class="ov2-row3 reveal" aria-label="Power chart and panel contribution">
+    <div class="ov2-card ov2-chart-card">
+      <div class="ov2-card-head">
+        <div>
+          <h2 class="ov2-card-title" id="prod-chart-title">Power output (W)</h2>
+          <span class="ov2-card-meta" id="snapshot">—</span>
+        </div>
+        <div class="ov2-chart-tools">
+          <button type="button" class="btn btn-sm ov2-demo-btn" id="ov-demo-btn" title="Start or stop continuous simulated demo telemetry">Start demo</button>
+          <div class="chart-tabs" role="tablist">
+            <button type="button" class="active" data-metric-tab="power_w">Power</button>
+            <button type="button" data-metric-tab="energy_wh">Energy</button>
+            <button type="button" data-metric-tab="voltage_v">Voltage</button>
+            <button type="button" data-metric-tab="current_a">Current</button>
+            <button type="button" data-metric-tab="panel_temp_c">Temp</button>
+          </div>
+          <select id="samples" class="ov2-select" aria-label="Chart samples">
+            <option value="12">12</option>
+            <option value="30">30</option>
+            <option selected value="60">60</option>
+          </select>
+        </div>
+      </div>
+      <div class="prod-chart-wrap" id="overview-power-chart"></div>
+    </div>
+
+    <div class="ov2-card">
+      <div class="ov2-card-head">
+        <h2 class="ov2-card-title">Panel contribution</h2>
+        <span class="ov2-card-meta">Live W share</span>
+      </div>
+      <div id="ov-panel-donut" style="display:flex;align-items:center;justify-content:center;flex:1;min-height:190px"></div>
+    </div>
+  </section>
+
+  <!-- Row 4: Robot & warehouse + AI inspection/alerts + Cleaning mission -->
+  <section class="ov2-row4 reveal" aria-label="Robot, inspection, alerts, and cleaning">
+    <div class="ov2-card ov2-rw-card">
+      <div class="ov2-card-head">
+        <h2 class="ov2-card-title">Robot &amp; warehouse</h2>
+        <a class="ov2-link" href="/robot-cleaning">Details &rarr;</a>
+      </div>
+      <div class="rw-map-box">
+        {% with compact=true %}{% include '_site_map.html' %}{% endwith %}
+      </div>
+      <div class="ov2-rw-grid">
+        <div><span class="ov2-kv-k">Target</span><strong id="ov-target">—</strong></div>
+        <div><span class="ov2-kv-k">Mission</span><strong id="ov-r-mission">—</strong></div>
+        <div><span class="ov2-kv-k">Dock</span><strong id="ov-d-status">—</strong></div>
+      </div>
+      <div class="ov2-wh-bar">
+        <span id="ov-wh-led" class="ov2-led" title="Warehouse RGB LED"></span>
+        <span class="mono ov2-oled" id="ov-wh-oled">SOLARGUARD OK</span>
+        <span class="ov2-buzzer" id="ov-wh-buzz">off</span>
+      </div>
+    </div>
+
+    <div class="ov2-stack-pair">
+      <div class="ov2-card" style="flex:1">
+        <div class="ov2-card-head">
+          <h3 class="ov2-card-title">AI analysis</h3>
+          <span class="pill" id="ov-ai-badge">—</span>
+        </div>
+        <p class="ov2-card-copy" id="ov-ai-text">—</p>
+        <a class="ov2-action-btn" href="/ai-faults">Open inspection &rarr;</a>
+      </div>
+
+      <div class="ov2-card" style="flex:1">
+        <div class="ov2-card-head">
+          <h3 class="ov2-card-title">Alerts &amp; voice</h3>
+          <span class="pill" id="ov-fault-pill">0 open</span>
+        </div>
+        <div class="ov2-card-copy" id="ov-fault-text">No active alerts</div>
+        <div class="ov2-card-foot">
+          <label class="ov2-toggle"><input type="checkbox" id="ov-voice-toggle"> Voice</label>
+          <a class="ov2-action-btn" href="/ai-faults">Review &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ov2-card">
+      <div class="ov2-card-head">
+        <h3 class="ov2-card-title">Cleaning mission</h3>
+        <span class="pill" id="ov-cq-pill">—</span>
+      </div>
+      <div class="ov2-card-copy" id="ov-cq-sub">—</div>
+      <div class="cq-stepper" id="ov-cq-stepper" style="display:none">
+        <div class="cq-step"><span class="cq-dot"></span><span>Dispatch</span></div>
+        <div class="cq-step"><span class="cq-dot"></span><span>Inspect</span></div>
+        <div class="cq-step"><span class="cq-dot"></span><span>Clean</span></div>
+        <div class="cq-step"><span class="cq-dot"></span><span>Return</span></div>
+      </div>
+      <div class="ov2-ba-inline" id="ov-ba-inline" hidden></div>
+      <a class="ov2-action-btn" href="/robot-cleaning">View missions &rarr;</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/overview.js"></script>{% endblock %}

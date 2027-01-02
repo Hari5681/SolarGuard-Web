@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="site-grid">
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Site map</h2>
+          <p class="section-subtitle" id="site-age">—</p>
+        </div>
+        <span class="pill pill-info">Motors disabled</span>
+      </div>
+      <div class="glass-panel glass-panel-flat topology-wrap">
+        {% with compact=false %}{% include '_site_map.html' %}{% endwith %}
+      </div>
+      <h3>Observed activity (UTC)</h3>
+      <div id="activity">—</div>
+      <h3>Cleaning result</h3>
+      <div id="mission-summary" aria-live="polite">—</div>
+    </section>
+
+    <section class="section">
+      <div class="robot-details">
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Robot status</h2></div></div>
+          <div id="robot-kv-list">
+            <div class="kv-row"><span class="kv-key">State</span><span class="kv-val" id="rb-state">—</span></div>
+            <div class="kv-row"><span class="kv-key">Target panel</span><span class="kv-val" id="rb-target">—</span></div>
+            <div class="kv-row"><span class="kv-key">Battery</span><span class="kv-val" id="rb-soc">—</span></div>
+            <div class="kv-row"><span class="kv-key">Confirmed location</span><span class="kv-val" id="rb-pos">—</span></div>
+            <div class="kv-row"><span class="kv-key">Obstacle / E-stop</span><span class="kv-val" id="rb-safety">—</span></div>
+            <div class="kv-row"><span class="kv-key">Distance (HC-SR04)</span><span class="kv-val" id="rb-dist">—</span></div>
+            <div class="kv-row"><span class="kv-key">Tilt (MPU6050)</span><span class="kv-val" id="rb-tilt">—</span></div>
+            <div class="kv-row"><span class="kv-key">Sensors (MPU / US)</span><span class="kv-val" id="rb-sensors">—</span></div>
+            <div class="kv-row"><span class="kv-key">Motor control</span><span class="kv-val" id="rb-motors">—</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-header"><div><h2 class="section-title">Dock &amp; charging</h2></div></div>
+          <div>
+            <div class="kv-row"><span class="kv-key">Contact confirmed</span><span class="kv-val" id="dk-contact">—</span></div>
+            <div class="kv-row"><span class="kv-key">Motion disabled</span><span class="kv-val" id="dk-motion">—</span></div>
+            <div class="kv-row"><span class="kv-key">Charge permission</span><span class="kv-val" id="dk-charge">—</span></div>
+            <div class="kv-row"><span class="kv-key">Charger status</span><span class="kv-val" id="dk-status">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+</div>
+<div>
+  <section class="section" style="margin-bottom:16px">
+    <div class="section-header">
+      <div><h2 class="section-title">Warehouse alert preview (LED · buzzer · OLED)</h2></div>
+      <span class="pill" id="wh-alarm-pill">Normal</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <span id="wh-led-dot" style="width:18px;height:18px;border-radius:50%;background:var(--healthy);display:inline-block;flex-shrink:0" title="RGB LED preview"></span>
+      <div class="mono" style="background:#0F172A;color:#38BDF8;padding:8px 12px;border-radius:10px;min-width:190px;line-height:1.35">
+        <div id="wh-oled-1">SOLARGUARD OK</div>
+        <div id="wh-oled-2" style="opacity:0.8">ALL NORMAL</div>
+      </div>
+      <div style="font-size:13px" class="muted">Buzzer: <strong id="wh-buzzer">off</strong></div>
+      <div class="row-actions" style="margin-left:auto">
+        <label style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="wh-voice-toggle"> Voice</label>
+        <button class="btn btn-sm" type="button" id="wh-refresh-alert-btn">Refresh</button>
+      </div>
+    </div>
+  </section>
+  <div>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Mission history</h2>
+          <p class="section-subtitle" id="run-label">—</p>
+        </div>
+        <button class="btn btn-sm" id="orders-refresh-btn">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Job ID</th><th>Panel</th><th>Lifecycle</th><th>State</th><th>Before / After</th><th>Reason</th><th>Updated</th></tr></thead>
+          <tbody id="orders-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">Lifecycle audit trail</h2></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Timestamp</th><th>Run ID</th><th>Job ID</th><th>State</th><th>Reason</th></tr></thead>
+          <tbody id="orders-audit-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/pages/robot.js"></script>
+<script src="/static/js/pages/orders.js"></script>
+<script src="/static/js/pages/alerts.js"></script>
+{% endblock %}

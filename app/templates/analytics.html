@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Energy summary &amp; reports</h2>
+      <p class="section-subtitle">Average power by period · exports cover the selected source</p>
+    </div>
+    <div class="row-actions">
+      <select class="select" id="an-bucket" style="width:auto">
+        <option value="hourly">Hourly</option>
+        <option value="daily" selected>Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+      <a class="btn btn-sm" id="an-csv-link" href="/web-api/export.csv?origin=simulated">Export CSV</a>
+      <a class="btn btn-primary btn-sm" id="an-pdf-link" href="/web-api/reports/summary.pdf?origin=simulated">Download PDF</a>
+    </div>
+  </div>
+  <div id="an-mixed-note" style="margin-bottom:12px"></div>
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Robot energy used</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-robot-wh">—</div>
+      <small class="muted" id="an-kpi-jobs-sub">0 missions</small>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Net energy benefit</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-net-wh">—</div>
+      <small class="muted">Est. recovery &minus; robot Wh</small>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Fault &rarr; job response</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-resp-s">—</div>
+      <small class="muted" id="an-kpi-dur-sub">Duration: —</small>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Avg cleaning recovery</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-delta-pct">—</div>
+      <small class="muted" id="an-kpi-pair-sub">Paired PR delta</small>
+    </div>
+  </div>
+  <div id="an-history"></div>
+  <div class="grid-3" id="an-panels-grid">
+    <div class="skeleton" style="height:160px"></div>
+    <div class="skeleton" style="height:160px"></div>
+    <div class="skeleton" style="height:160px"></div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Energy contribution share</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Accumulated Wh share across P01, P02 and P03 for the selected source &amp; run scope.</p>
+      <div id="an-donut-chart" style="min-height:175px;display:flex;align-items:center;justify-content:center"></div>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Fault distribution</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Count of recorded faults grouped by fault code (device and simulation stay separated).</p>
+      <div id="an-fault-donut" style="min-height:175px;display:flex;align-items:center;justify-content:center"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Power loss &amp; recovery timeline</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Array expected minus actual power (W). Drops sharply back toward zero after verified cleaning.</p>
+      <div id="an-loss-chart"></div>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Irradiance vs generated power</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Paired valid samples (relative light is uncalibrated; missing/invalid points skipped).</p>
+      <div id="an-scatter-chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Before vs after cleaning</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Comparable paired 3-sample mean performance ratios recorded by the workflow engine.</p>
+      <div id="an-clean-compare"></div>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Cleaning policy comparison</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Energy recovered (Wh) and false dispatches across identical seeds (synthetic benchmark).</p>
+      <div id="an-policy-bars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Performance trends &amp; cleaning recommendations</h2>
+      <p class="section-subtitle">Explainable statistical OLS trend &amp; energy recovery vs robot consumption</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Panel</th><th>Trend</th><th>Slope</th><th>Recurrences</th><th>Est. net Wh</th><th>Worthwhile</th><th>Recommendation</th></tr></thead>
+      <tbody id="an-pred-body"><tr><td colspan="7" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-3">
+  <div class="section-header">
+    <div><h2 class="section-title">Synthetic policy benchmarks</h2><p class="section-subtitle">Persisted 4-policy comparisons (not measured field savings)</p></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Benchmark ID</th><th>Created</th><th>Scenarios</th><th>Seeds</th><th>Export</th></tr></thead>
+      <tbody id="an-bench-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-3">
+  <details class="research-details" id="an-research-guide">
+    <summary>Engineering Research Guide — Physics Equations, Assumptions &amp; Optional ML Readiness</summary>
+    <p class="muted" style="font-size:12.5px;margin:10px 0" id="an-physics-meta">Loading physics model metadata…</p>
+    <div class="research-eq-grid" id="an-physics-eqs"></div>
+    <ul class="muted" style="font-size:12px;margin:8px 0 14px;padding-left:18px" id="an-physics-assumptions"></ul>
+    <h4 style="margin:12px 0 6px;font-size:13px">Optional Open-Source AI/ML &amp; Physics Adapters</h4>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Adapter</th><th>Package</th><th>Installed</th><th>Version</th><th>License</th><th>Readiness</th></tr></thead>
+        <tbody id="an-ml-candidates-body"><tr><td colspan="6" class="muted">—</td></tr></tbody>
+      </table>
+    </div>
+  </details>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/analytics.js"></script>{% endblock %}

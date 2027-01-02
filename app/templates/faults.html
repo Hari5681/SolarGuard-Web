@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section reveal">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Active &amp; historical faults</h2>
+      <p class="section-subtitle">Acknowledging a fault does NOT resolve it. Recurring resolved faults reopen automatically.</p>
+    </div>
+    <button class="btn btn-sm" id="faults-refresh-btn">Refresh</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Fault ID</th><th>Panel</th><th>Code</th><th>Severity</th><th>State</th><th>Recurrences</th><th>Last seen</th><th>Actions</th></tr></thead>
+      <tbody id="faults-body"><tr><td colspan="8" class="muted">Loading faults…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Manual maintenance ticket</h2></div></div>
+      <form id="maint-form" style="display:flex;flex-direction:column;gap:12px">
+        <div class="grid-2" style="gap:12px">
+          <div class="field"><label for="mt-panel">Panel</label><select class="select" id="mt-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
+          <div class="field"><label for="mt-fault">Fault ID (optional)</label><input class="input" id="mt-fault" placeholder="DEV-F1"></div>
+        </div>
+        <div class="field"><label for="mt-desc">Description</label><textarea class="textarea" id="mt-desc" placeholder="Describe inspection findings or required service…" required></textarea></div>
+        <button class="btn btn-primary" type="submit">Create ticket</button>
+      </form>
+    </div>
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Notifications &amp; tickets</h2></div></div>
+      <div id="notif-list" style="margin-bottom:18px" class="muted">Loading…</div>
+      <div id="maint-list" class="muted">Loading…</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/faults.js"></script>{% endblock %}

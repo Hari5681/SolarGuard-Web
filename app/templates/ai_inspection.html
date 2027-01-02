@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="status-banner reveal" id="ai-model-banner">
+  <span><strong>NO_TRAINED_VISION_MODEL_INSTALLED</strong> — Camera inference safely abstains until a real labeled dataset is trained and verified.</span>
+</div>
+
+<section class="section reveal reveal-1">
+  <div class="grid-2">
+    <div>
+      <div class="section-header">
+        <div><h2 class="section-title">Evidence upload</h2><p class="section-subtitle">Validates PNG/JPEG binary decode, pixel cap &amp; SHA-256 (503 if Pillow/OpenCV absent)</p></div>
+      </div>
+      <form id="evidence-upload-form" style="display:flex;flex-direction:column;gap:14px">
+        <div class="grid-2" style="gap:12px">
+          <div class="field">
+            <label for="ev-panel">Panel</label>
+            <select class="select" id="ev-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select>
+          </div>
+          <div class="field">
+            <label for="ev-origin">Data origin</label>
+            <select class="select" id="ev-origin"><option value="device">device</option><option value="simulated">simulated</option></select>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:12px">
+          <div class="field"><label for="ev-event">Event ID</label><input class="input" id="ev-event" placeholder="EVT-..."></div>
+          <div class="field"><label for="ev-cfg">Config revision</label><input class="input" id="ev-cfg" value="SIM-LAYOUT-1"></div>
+        </div>
+        <div class="field"><label for="ev-file">Image file (PNG / JPEG)</label><input class="input" id="ev-file" type="file" accept="image/png,image/jpeg" required></div>
+        <button class="btn btn-primary" type="submit">Upload &amp; verify evidence</button>
+      </form>
+    </div>
+
+    <div>
+      <div class="section-header">
+        <div><h2 class="section-title">Explainable fusion check</h2><p class="section-subtitle">Combines electrical telemetry, verified evidence &amp; safety interlocks</p></div>
+      </div>
+      <form id="ai-fuse-form" style="display:flex;flex-direction:column;gap:14px">
+        <div class="grid-2" style="gap:12px">
+          <div class="field"><label for="fuse-panel">Panel</label><select class="select" id="fuse-panel"><option>SG-P01</option><option>SG-P02</option><option>SG-P03</option></select></div>
+          <div class="field"><label for="fuse-ev">Stored evidence ID (optional)</label><input class="input" id="fuse-ev" placeholder="EVID-..."></div>
+        </div>
+        <div class="grid-2" style="gap:12px">
+          <div class="field"><label for="fuse-event">Event ID</label><input class="input" id="fuse-event" placeholder="EVT-..."></div>
+          <div class="field"><label for="fuse-cfg">Expected config rev</label><input class="input" id="fuse-cfg" value="SIM-LAYOUT-1"></div>
+        </div>
+        <button class="btn" type="submit">Run fusion decision</button>
+      </form>
+      <div id="ai-fuse-result" style="margin-top:16px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div><h2 class="section-title">Stored evidence &amp; human review</h2><p class="section-subtitle">Registered models, ROI alignment &amp; explicit review labels</p></div>
+    <button class="btn btn-sm" id="ai-refresh-btn">Refresh</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Evidence ID</th><th>Panel</th><th>Origin</th><th>Quality</th><th>Class</th><th>Reviewed</th><th>Action</th></tr></thead>
+      <tbody id="ai-evidence-body"><tr><td colspan="7" class="muted">Loading evidence…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section reveal reveal-3">
+  <div class="grid-2">
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Model registry</h2></div></div>
+      <div id="ai-models-list" class="muted">Loading…</div>
+    </div>
+    <div>
+      <div class="section-header"><div><h2 class="section-title">Recent fusion decisions</h2></div></div>
+      <div id="ai-decisions-list" class="muted">Loading…</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/pages/ai.js"></script>{% endblock %}

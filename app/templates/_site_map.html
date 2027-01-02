@@ -1,0 +1,41 @@
+<svg class="site-map" viewBox="0 0 760 220" width="100%" role="img" aria-label="Solar array and warehouse. Robot symbol below the map indicates status only.">
+          <defs>
+            <linearGradient id="cells" x2="0.3" y2="1">
+              <stop stop-color="#5cb8ff"/><stop offset="1" stop-color="#1858be"/>
+            </linearGradient>
+            <g id="rover">
+            {% for x in [-39,25] %}{% for y in [-26,6] %}
+            <rect x="{{ x }}" y="{{ y }}" width="14" height="22" rx="5" fill="#172337" stroke="#8aa4c5"/>
+            {% endfor %}{% endfor %}
+            <rect x="-28" y="-30" width="56" height="60" rx="12" fill="#f0f7ff" stroke="#3476bc" stroke-width="3"/>
+            <rect x="-19" y="-16" width="38" height="14" rx="6" fill="#1477e8"/>
+            <circle cy="13" r="7" fill="#129f92"/>
+              <path d="M-20 -30H20M-20 30H20" stroke="#4aaef4" stroke-width="6" stroke-linecap="round"/>
+            </g>
+          </defs>
+          {% for x in [125,295,465] %}
+          <g transform="translate({{ x }},64)" text-anchor="middle">
+            <path d="M0 25V49m-22 0h44" stroke="#738baa" stroke-width="7"/>
+            <g transform="skewX(-14)">
+              <rect x="-60" y="-35" width="120" height="70" rx="5" fill="url(#cells)" stroke="#1d549d" stroke-width="2"/>
+              <path d="M-30 -35v70M0 -35v70M30 -35v70M-60 -12h120M-60 12h120" stroke="#c3e4ff" stroke-width="2"/>
+            </g>
+            <text y="77" fill="var(--text)" font-size="24" font-weight="700">P0{{ loop.index }}</text>
+            <text y="101" fill="var(--text-muted)" font-size="22" id="topo-p{{ loop.index }}-sub">—</text>
+          </g>
+          {% endfor %}
+          <path d="M580 200V64l70-38 70 38v136Z" fill="var(--surface)" stroke="#7189a8" stroke-width="4"/>
+          <path d="M600 200V105h100v95" fill="#364b67"/>
+          <text x="650" y="85" text-anchor="middle" font-size="24" fill="var(--text)">Dock</text>
+          <g id="{{ 'ov-robot-sprite' if compact else 'topo-robot' }}" visibility="hidden" transform="translate(650,164)">
+            <use href="#rover"/>
+          </g>
+          <path d="M46 197H535" stroke="var(--divider-strong)" stroke-width="2" stroke-dasharray="7 8"/>
+          <path d="M575 65L650 22L725 65" stroke="#607e9e" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <path d="M600 105H700M600 113H700" stroke="#8398b0" stroke-width="5"/>
+        </svg>
+<div class="rover-key">
+  <svg width="42" height="40" viewBox="-44 -38 88 76" aria-hidden="true"><use href="#rover"/></svg>
+  <strong>Robot</strong>
+  <span id="{{ 'map-location' if compact else 'topo-robot-label' }}">—</span>
+</div>
