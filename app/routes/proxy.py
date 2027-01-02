@@ -343,6 +343,26 @@ def sim_interactive_reset():
     return _forward('POST', '/api/v1/simulation/interactive/reset', json_body=request.get_json(silent=True) or {})
 
 
+@proxy_bp.route('/simulation/demo/status')
+@require_login
+def sim_demo_status():
+    return _forward('GET', '/api/v1/simulation/demo/status')
+
+
+@proxy_bp.route('/simulation/demo/start', methods=['POST'])
+@require_login
+@require_csrf
+def sim_demo_start():
+    return _forward('POST', '/api/v1/simulation/demo/start', json_body=request.get_json(silent=True) or {})
+
+
+@proxy_bp.route('/simulation/demo/stop', methods=['POST'])
+@require_login
+@require_csrf
+def sim_demo_stop():
+    return _forward('POST', '/api/v1/simulation/demo/stop', json_body=request.get_json(silent=True) or {})
+
+
 @proxy_bp.route('/export.csv')
 @require_login
 def export_csv():

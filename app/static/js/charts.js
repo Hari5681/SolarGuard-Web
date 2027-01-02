@@ -300,7 +300,7 @@ window.SGCharts = (function () {
     }
     const w = Math.max(260, container.clientWidth || 560);
     const h = options.height || 220;
-    const pad = { top: 20, right: 20, bottom: 38, left: 48 };
+    const pad = { top: 20, right: 20, bottom: 38, left: 56 };
     const iw = Math.max(120, w - pad.left - pad.right);
     const ih = Math.max(80, h - pad.top - pad.bottom);
 

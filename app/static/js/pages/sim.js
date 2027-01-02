@@ -174,6 +174,57 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   window.addEventListener('beforeunload', stopStream);
+
+  async function refreshDemoStatus() {
+    const res = await SG.api('/web-api/simulation/demo/status');
+    if (!res.ok) return;
+    const d = res.data;
+    const pill = document.getElementById('demo-status-pill');
+    const startBtn = document.getElementById('demo-start-btn');
+    const stopBtn = document.getElementById('demo-stop-btn');
+    const meta = document.getElementById('demo-meta');
+    if (pill) {
+      pill.textContent = d.running ? `Running · cycle ${d.cycle}` : 'Stopped';
+      pill.className = 'pill ' + (d.running ? 'pill-healthy' : '');
+    }
+    if (startBtn) startBtn.disabled = Boolean(d.running);
+    if (stopBtn) stopBtn.disabled = !d.running;
+    if (meta) {
+      meta.textContent = d.run_id
+        ? `${d.run_id} · step ${d.step_index}/${d.total_steps} · ${d.ticks_emitted} ticks · ${d.events_emitted} events`
+        : '—';
+    }
+  }
+
+  document.getElementById('demo-start-btn')?.addEventListener('click', async () => {
+    const res = await SG.api('/web-api/simulation/demo/start', {
+      method: 'POST',
+      json: {
+        scenario: document.getElementById('demo-scenario').value,
+        policy: document.getElementById('demo-policy').value,
+        interval_seconds: Number(document.getElementById('demo-interval').value),
+        seed: 42,
+        loop: true,
+        prime_steps: 4,
+      },
+    });
+    if (res.ok) {
+      SG.toast(`Continuous demo started (${res.data.run_id})`, 'healthy');
+      refreshDemoStatus();
+    } else SG.toast(res.data?.error || 'Could not start demo', 'critical');
+  });
+
+  document.getElementById('demo-stop-btn')?.addEventListener('click', async () => {
+    const res = await SG.api('/web-api/simulation/demo/stop', { method: 'POST', json: {} });
+    if (res.ok) {
+      SG.toast('Continuous demo stopped', 'healthy');
+      refreshDemoStatus();
+    }
+  });
+
+  const demoPoll = setInterval(refreshDemoStatus, 2500);
+  window.addEventListener('beforeunload', () => clearInterval(demoPoll));
+  refreshDemoStatus();
   loadScenarios();
   loadRuns();
 });

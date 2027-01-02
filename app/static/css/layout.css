@@ -246,3 +246,40 @@ button.mobile-menu-btn { display: none; }
   .segmented button { padding: 4px 8px; font-size: 11px; }
   #conn-badge { display: none; }
 }
+
+/* Compact topbar provenance selector (never hides Simulation / Device / Replay) */
+.origin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--divider-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.origin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  flex-shrink: 0;
+}
+.origin-dot[data-origin="device"] { background: var(--teal); }
+.origin-dot[data-origin="replay"] { background: #6366F1; }
+.origin-select {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 2px 0 0;
+  cursor: pointer;
+  outline: none;
+}
+.origin-select option { background: var(--card); color: var(--text); }

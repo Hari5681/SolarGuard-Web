@@ -40,3 +40,8 @@ The overview shows sample windows, the selected source and last receipt time. Ro
 ## Dashboard verification
 
 See the [42 screenshot gallery and regression results](docs/dashboard-review.md) for both themes, responsive layouts, performance measurements and limitations.
+
+## v0.8.3 Live Stabilization Gallery
+
+- 28 fresh Chrome headless screenshots (`1440×900` desktop & `390×844` mobile, light & dark modes across all 7 pages, `OVERFLOWS=0`): `docs/screenshots-v083/`.
+- Compact topbar provenance selector (`Simulation` / `Device` / `Replay`), one-click continuous closed-loop demo (`Start demo` / `Stop demo` on Overview and Simulation Lab), live SSE updates verified without full-page reloads.

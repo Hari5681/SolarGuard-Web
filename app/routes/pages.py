@@ -41,7 +41,7 @@ def legacy_array():
 @pages_bp.route('/ai-faults')
 @require_login
 def ai_faults():
-    return render_template('ai_faults.html', active_page='ai_faults', page_title='AI & Faults')
+    return render_template('ai_faults.html', active_page='ai_faults', page_title='AI Vision & Faults')
 
 
 @pages_bp.route('/ai-inspection')
@@ -54,7 +54,7 @@ def legacy_ai_faults():
 @pages_bp.route('/robot-cleaning')
 @require_login
 def robot_cleaning():
-    return render_template('robot_cleaning.html', active_page='robot_cleaning', page_title='Robot & Cleaning')
+    return render_template('robot_cleaning.html', active_page='robot_cleaning', page_title='Robot & Warehouse')
 
 
 @pages_bp.route('/robot-dock')
@@ -67,14 +67,14 @@ def legacy_robot_cleaning():
 @pages_bp.route('/analytics')
 @require_login
 def analytics():
-    return render_template('analytics.html', active_page='analytics', page_title='Analytics & Reports')
+    return render_template('analytics.html', active_page='analytics', page_title='Analytics')
 
 
 # 6. Simulation
 @pages_bp.route('/simulation')
 @require_login
 def simulation():
-    return render_template('simulation.html', active_page='simulation', page_title='Simulation')
+    return render_template('simulation.html', active_page='simulation', page_title='Simulation Lab')
 
 
 # 7. Settings (includes admin, devices, security audit, backup info)

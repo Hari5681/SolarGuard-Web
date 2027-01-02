@@ -365,6 +365,36 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lastOriginLoaded) loadChart(SG.getOrigin());
   });
 
+  const demoBtn = document.getElementById('ov-demo-btn');
+  let demoRunning = false;
+  async function syncDemoBtn() {
+    if (!demoBtn) return;
+    if (SG.getOrigin() !== 'simulated') { demoBtn.hidden = true; return; }
+    demoBtn.hidden = false;
+    const r = await SG.api('/web-api/simulation/demo/status');
+    if (!r.ok) return;
+    demoRunning = Boolean(r.data.running);
+    demoBtn.textContent = demoRunning ? 'Stop demo' : 'Start demo';
+    demoBtn.classList.toggle('btn-primary', !demoRunning);
+  }
+  demoBtn?.addEventListener('click', async () => {
+    demoBtn.disabled = true;
+    const endpoint = demoRunning ? '/web-api/simulation/demo/stop' : '/web-api/simulation/demo/start';
+    const body = demoRunning ? {} : { scenario: 'long_gradual_dust', policy: 'evidence_gated', seed: 42, interval_seconds: 2.0, loop: true, prime_steps: 4 };
+    const r = await SG.api(endpoint, { method: 'POST', json: body });
+    demoBtn.disabled = false;
+    if (r.ok) {
+      demoRunning = Boolean(r.data.running);
+      demoBtn.textContent = demoRunning ? 'Stop demo' : 'Start demo';
+      demoBtn.classList.toggle('btn-primary', !demoRunning);
+      SG.toast(demoRunning ? `Auto demo running (${r.data.run_id})` : 'Auto demo stopped', 'healthy');
+      SGLive.fetchOnce(SG.getOrigin());
+    } else {
+      SG.toast(r.data?.error || 'Demo control failed', 'critical');
+    }
+  });
+  syncDemoBtn();
+
   SGLive.subscribe(renderStatus);
   SGLive.startSSE(SG.getOrigin());
 });

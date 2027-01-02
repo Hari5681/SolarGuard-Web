@@ -21,13 +21,15 @@ class TestWebV08Complete(unittest.TestCase):
         # Removed elements must stay gone
         self.assertNotIn('id="conn-badge"', html)
         self.assertNotIn('local-operator', html)
-        # Clean topbar essentials
+        # Clean topbar essentials incl. compact provenance selector
+        self.assertIn('id="topbar-origin-select"', html)
         self.assertIn('id="topbar-bell-link"', html)
         self.assertIn('id="theme-toggle-btn"', html)
         # Exact 7 nav labels
         for label in ('Overview', 'Solar Panels', 'AI Vision &amp; Faults', 'Robot &amp; Warehouse', 'Analytics', 'Simulation Lab', 'Settings'):
             self.assertIn(label, html)
-        # Overview donut & robot/warehouse
+        # Overview donut, demo button & robot/warehouse
+        self.assertIn('id="ov-demo-btn"', html)
         self.assertIn('id="ov-panel-donut"', html)
         self.assertIn('id="overview-power-chart"', html)
         self.assertIn('id="ov-wh-oled"', html)

@@ -124,12 +124,19 @@ window.SG = (function () {
       if ((localStorage.getItem('sg_theme') || 'system') === 'system') applyTheme('system');
     });
 
-    // Origin switcher
+    // Origin switcher (Settings buttons + compact topbar provenance pill)
     const curOrigin = getOrigin();
     document.querySelectorAll('[data-origin-btn]').forEach((b) => {
       b.classList.toggle('active', b.dataset.originBtn === curOrigin);
       b.addEventListener('click', () => setOrigin(b.dataset.originBtn));
     });
+    const topSel = document.getElementById('topbar-origin-select');
+    const topDot = document.getElementById('topbar-origin-dot');
+    if (topSel) {
+      topSel.value = curOrigin;
+      if (topDot) topDot.dataset.origin = curOrigin;
+      topSel.addEventListener('change', (e) => setOrigin(e.target.value));
+    }
 
     // Quick theme toggle in topbar
     document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
