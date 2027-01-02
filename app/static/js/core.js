@@ -53,7 +53,8 @@ window.SG = (function () {
     const resp = await fetch(path, fetchOpts);
     const ctype = resp.headers.get('Content-Type') || '';
     const data = ctype.includes('application/json') ? await resp.json() : await resp.text();
-    if (resp.status === 401 && !window.location.pathname.startsWith('/login')) {
+    const loginDisabled = document.querySelector('meta[name="login-disabled"]')?.content === '1';
+    if (resp.status === 401 && !loginDisabled && !window.location.pathname.startsWith('/login')) {
       window.location.href = '/login';
     }
     return { ok: resp.ok, status: resp.status, data };
