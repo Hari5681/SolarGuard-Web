@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   let labTimer = null;
   let labHistory = [];
+  let demoPaused = false;
 
   const bindSlider = (id, outId, fmt) => {
     const el = document.getElementById(id);
@@ -32,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function labStep() {
+    const faultSel = document.getElementById('lab-sensor-fault')?.value || '';
     const payload = {
       sunlight: Number(document.getElementById('lab-sun').value),
       ambient_temp_c: Number(document.getElementById('lab-temp').value),
@@ -40,14 +42,12 @@ document.addEventListener('DOMContentLoaded', () => {
       robot_battery_soc: Number(document.getElementById('lab-soc').value),
       speed: Number(document.getElementById('lab-speed').value),
       target_panel: document.getElementById('lab-target').value,
+      sensor_fault_panel: faultSel || null,
       obstacle: document.getElementById('lab-obstacle').checked,
       connectivity_offline: document.getElementById('lab-offline').checked,
     };
     const res = await SG.api('/web-api/simulation/interactive/step', { method: 'POST', json: payload });
-    if (!res.ok) {
-      SG.toast(res.data.error || 'Lab step failed', 'critical');
-      return;
-    }
+    if (!res.ok) { SG.toast(res.data.error || 'Lab step failed', 'critical'); return; }
     labHistory.push(res.data);
     labHistory = labHistory.slice(-40);
     const pill = document.getElementById('lab-run-pill');
@@ -64,8 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('lab-step-btn')?.addEventListener('click', labStep);
   document.getElementById('lab-stream-btn')?.addEventListener('click', () => {
     if (labTimer) { stopStream(); return; }
-    const btn = document.getElementById('lab-stream-btn');
-    btn.textContent = 'Stop auto-stream';
+    document.getElementById('lab-stream-btn').textContent = 'Stop auto-stream';
     labStep();
     labTimer = setInterval(labStep, 2000);
   });
@@ -94,24 +93,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const res = await SG.api('/web-api/simulation/runs');
     const tbody = document.getElementById('sim-runs-body');
     if (!res.ok || !(res.data.runs || []).length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="muted">No simulation runs yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="muted">No saved simulation runs yet.</td></tr>';
       return;
     }
-    tbody.innerHTML = res.data.runs.map((r) => `<tr>
-      <td class="mono">${SG.esc(r.run_id)}</td>
-      <td>${SG.esc(r.scenario)}</td>
-      <td>${SG.esc((r.config || {}).policy || 'no_clean')}</td>
-      <td><span class="pill ${r.state === 'completed' ? 'pill-healthy' : r.state === 'paused' ? 'pill-warning' : 'pill-info'}">${SG.esc(r.state)}</span></td>
-      <td>${r.step_index}/${r.total_steps} <progress aria-label="Run progress" value="${Number(r.step_index)}" max="${Number(r.total_steps)}"></progress></td>
-      <td>${SG.fmtTime(r.virtual_time_utc)}</td>
-      <td class="row-actions">
-        <button class="btn btn-sm" data-sim-act="step" data-rid="${SG.esc(r.run_id)}">Step</button>
-        <button class="btn btn-sm" data-sim-act="pause" data-rid="${SG.esc(r.run_id)}">Pause</button>
-        <button class="btn btn-sm" data-sim-act="resume" data-rid="${SG.esc(r.run_id)}">Resume</button>
-        <button class="btn btn-sm" data-sim-act="stop" data-rid="${SG.esc(r.run_id)}">Stop</button>
-        <button class="btn btn-sm" data-sim-act="reset" data-rid="${SG.esc(r.run_id)}">Reset</button>
-      </td>
-    </tr>`).join('');
+    tbody.innerHTML = res.data.runs.map((r) => {
+      const m = (r.result || {}).metrics || {};
+      const wh = (r.result || {}).total_generated_wh;
+      return `<tr>
+        <td class="mono">${SG.esc(r.run_id)}</td>
+        <td>${SG.esc(r.scenario)}</td>
+        <td>${SG.esc((r.config || {}).policy || 'no_clean')}</td>
+        <td>${SG.esc(r.seed)}</td>
+        <td><span class="pill ${r.state === 'completed' ? 'pill-healthy' : r.state === 'paused' ? 'pill-warning' : 'pill-info'}">${SG.esc(r.state)}</span></td>
+        <td>${r.step_index}/${r.total_steps} <progress aria-label="Run progress" value="${Number(r.step_index)}" max="${Number(r.total_steps)}"></progress></td>
+        <td>${m.cleaning_count ?? 0} / ${m.maintenance_escalations ?? 0}</td>
+        <td>${wh != null ? SG.fmtNum(wh, 3) : '—'}</td>
+        <td class="row-actions">
+          <button class="btn btn-sm" data-sim-act="step" data-rid="${SG.esc(r.run_id)}">Step</button>
+          <button class="btn btn-sm" data-sim-act="pause" data-rid="${SG.esc(r.run_id)}">Pause</button>
+          <button class="btn btn-sm" data-sim-act="resume" data-rid="${SG.esc(r.run_id)}">Resume</button>
+          <button class="btn btn-sm" data-sim-act="stop" data-rid="${SG.esc(r.run_id)}">Stop</button>
+          <button class="btn btn-sm" data-sim-act="reset" data-rid="${SG.esc(r.run_id)}">Reset</button>
+        </td>
+      </tr>`;
+    }).join('');
     tbody.querySelectorAll('tr').forEach((row, i) => {
       const run = res.data.runs[i];
       if (run.step_index >= run.total_steps || run.state === 'stopped') {
@@ -173,25 +178,26 @@ document.addEventListener('DOMContentLoaded', () => {
     SG.toast('Benchmark complete', 'healthy');
   });
 
-  window.addEventListener('beforeunload', stopStream);
-
   async function refreshDemoStatus() {
     const res = await SG.api('/web-api/simulation/demo/status');
     if (!res.ok) return;
     const d = res.data;
+    demoPaused = Boolean(d.paused);
     const pill = document.getElementById('demo-status-pill');
     const startBtn = document.getElementById('demo-start-btn');
+    const pauseBtn = document.getElementById('demo-pause-btn');
     const stopBtn = document.getElementById('demo-stop-btn');
     const meta = document.getElementById('demo-meta');
     if (pill) {
-      pill.textContent = d.running ? `Running · cycle ${d.cycle}` : 'Stopped';
-      pill.className = 'pill ' + (d.running ? 'pill-healthy' : '');
+      pill.textContent = !d.running ? 'Stopped' : d.paused ? `Paused · ${d.stage || ''}` : `Running · ${String(d.stage || 'live').replaceAll('_', ' ')}`;
+      pill.className = 'pill ' + (!d.running ? '' : d.paused ? 'pill-warning' : 'pill-healthy');
     }
     if (startBtn) startBtn.disabled = Boolean(d.running);
+    if (pauseBtn) { pauseBtn.disabled = !d.running; pauseBtn.textContent = d.paused ? 'Resume' : 'Pause'; }
     if (stopBtn) stopBtn.disabled = !d.running;
     if (meta) {
       meta.textContent = d.run_id
-        ? `${d.run_id} · step ${d.step_index}/${d.total_steps} · ${d.ticks_emitted} ticks · ${d.events_emitted} events`
+        ? `${d.run_id} · step ${d.step_index}/${d.total_steps} · ${d.events_emitted} events${d.job_id ? ' · job active' : ''}`
         : '—';
     }
   }
@@ -208,22 +214,23 @@ document.addEventListener('DOMContentLoaded', () => {
         prime_steps: 4,
       },
     });
-    if (res.ok) {
-      SG.toast(`Continuous demo started (${res.data.run_id})`, 'healthy');
-      refreshDemoStatus();
-    } else SG.toast(res.data?.error || 'Could not start demo', 'critical');
+    if (res.ok) { SG.toast(`8-stage demo started (${res.data.run_id})`, 'healthy'); refreshDemoStatus(); }
+    else SG.toast(res.data?.error || 'Could not start demo', 'critical');
+  });
+
+  document.getElementById('demo-pause-btn')?.addEventListener('click', async () => {
+    const ep = demoPaused ? '/web-api/simulation/demo/resume' : '/web-api/simulation/demo/pause';
+    const res = await SG.api(ep, { method: 'POST', json: {} });
+    if (res.ok) refreshDemoStatus();
   });
 
   document.getElementById('demo-stop-btn')?.addEventListener('click', async () => {
     const res = await SG.api('/web-api/simulation/demo/stop', { method: 'POST', json: {} });
-    if (res.ok) {
-      SG.toast('Continuous demo stopped', 'healthy');
-      refreshDemoStatus();
-    }
+    if (res.ok) { SG.toast('Continuous demo stopped', 'healthy'); refreshDemoStatus(); }
   });
 
-  const demoPoll = setInterval(refreshDemoStatus, 2500);
-  window.addEventListener('beforeunload', () => clearInterval(demoPoll));
+  const demoPoll = setInterval(refreshDemoStatus, 2000);
+  window.addEventListener('beforeunload', () => { stopStream(); clearInterval(demoPoll); });
   refreshDemoStatus();
   loadScenarios();
   loadRuns();

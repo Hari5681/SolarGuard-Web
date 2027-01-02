@@ -21,8 +21,9 @@ class TestWebV08Complete(unittest.TestCase):
         # Removed elements must stay gone
         self.assertNotIn('id="conn-badge"', html)
         self.assertNotIn('local-operator', html)
-        # Clean topbar essentials incl. compact provenance selector
+        # Clean topbar essentials incl. compact provenance selector & subtle stale indicator
         self.assertIn('id="topbar-origin-select"', html)
+        self.assertIn('id="conn-stale-tag"', html)
         self.assertIn('id="topbar-bell-link"', html)
         self.assertIn('id="theme-toggle-btn"', html)
         # Exact 7 nav labels
@@ -36,15 +37,20 @@ class TestWebV08Complete(unittest.TestCase):
 
     def test_analytics_simulation_ai_and_settings_v08_sections(self):
         an = self.client.get('/analytics').get_data(as_text=True)
-        for token in ('an-donut-chart', 'an-scatter-chart', 'an-clean-compare', 'an-policy-bars', 'an-research-guide', 'an-ml-candidates-body'):
+        for token in (
+            'an-donut-chart', 'an-fault-donut', 'an-loss-chart', 'an-scatter-chart',
+            'an-clean-compare', 'an-policy-bars', 'an-kpi-robot-wh', 'an-kpi-net-wh',
+            'an-kpi-resp-s', 'an-research-guide', 'an-ml-candidates-body',
+        ):
             self.assertIn(token, an)
         ai = self.client.get('/ai-faults').get_data(as_text=True)
         self.assertIn('ai-confusion-matrix', ai)
+        self.assertIn('SIM-FIXTURE-NO-MODEL', ai)
         sim = self.client.get('/simulation').get_data(as_text=True)
-        for token in ('lab-sun', 'lab-dust', 'lab-shade', 'lab-power-chart', 'lab-battery-chart'):
+        for token in ('lab-sun', 'lab-dust', 'lab-shade', 'lab-sensor-fault', 'lab-power-chart', 'lab-battery-chart', 'demo-pause-btn'):
             self.assertIn(token, sim)
         st = self.client.get('/settings').get_data(as_text=True)
-        for token in ('set-mqtt-status', 'set-thresholds-form', 'data-origin-btn="simulated"'):
+        for token in ('data-tab="monitoring"', 'set-mqtt-status', 'set-thresholds-form', 'data-origin-btn="simulated"'):
             self.assertIn(token, st)
 
     def test_no_inline_event_handlers_or_external_cdn(self):

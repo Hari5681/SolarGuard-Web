@@ -189,6 +189,14 @@
 
   <!-- Tab 3: Models & Pipeline -->
   <div class="tab-panel" data-tab-panel="models">
+    <div class="status-banner status-banner-info" style="margin-bottom:14px">
+      <strong>Fixture vs Model Distinction:</strong> Events labeled <code>SIM-FIXTURE-NO-MODEL</code> are synthetic simulation fixtures for workflow testing only — never trained AI predictions. Real accuracy requires held-out evaluation on real panel images.
+    </div>
+    <section class="section">
+      <div class="section-header">
+        <div><h2 class="section-title">AI laboratory workflow</h2><p class="section-subtitle">1. Capture / Upload &rarr; 2. ROI &amp; Quality &rarr; 3. Label &amp; Grouped Split &rarr; 4. Train Baseline &rarr; 5. Held-Out Eval &rarr; 6. Register &amp; Activate</p></div>
+      </div>
+    </section>
     <section class="section">
       <div class="section-header">
         <div><h2 class="section-title">Local dataset collection &amp; labeling</h2><p class="section-subtitle">Stored outside Git with SHA-256 deduplication and leak-free session/scene splits</p></div>

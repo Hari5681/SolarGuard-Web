@@ -18,8 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
         <small>Units: ${SG.esc(eq.units)}</small>
       </div>`).join('');
       assumpEl.innerHTML = (m.assumptions || []).map((a) => `<li>${SG.esc(a)}</li>`).join('');
-    } else if (metaEl) {
-      metaEl.textContent = 'Physics metadata unavailable on the connected backend revision.';
     }
     const mlBody = document.getElementById('an-ml-candidates-body');
     if (mlBody && mlRes.ok) {
@@ -31,14 +29,18 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${SG.esc(c.license)}</td>
         <td>${SG.esc(c.readiness)}</td>
       </tr>`).join('');
-    } else if (mlBody) {
-      mlBody.innerHTML = '<tr><td colspan="6" class="muted">Unavailable on current backend revision.</td></tr>';
     }
+  }
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val ?? '—');
   }
 
   async function load() {
     const id = ++sequence;
-    const runId = document.getElementById('an-run')?.value;
+    const runSelect = document.getElementById('an-run');
+    const runId = runSelect && runSelect.value !== '__all__' ? runSelect.value : '';
     const filter = runId ? '&run_id=' + encodeURIComponent(runId) : '';
     const origin = SG.getOrigin();
     const bucket = document.getElementById('an-bucket').value;
@@ -47,10 +49,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('an-csv-link').href = `/web-api/export.csv?origin=${encodeURIComponent(origin)}`;
     document.getElementById('an-pdf-link').href = `/web-api/reports/summary.pdf?origin=${encodeURIComponent(origin)}`;
 
-    const [eRes, pRes, cRes, hRes, bRes] = await Promise.all([
+    const [eRes, pRes, cRes, lRes, hRes, bRes] = await Promise.all([
       SG.api(`/web-api/energy/summary?origin=${encodeURIComponent(origin)}&bucket=${encodeURIComponent(bucket)}${filter}`),
       SG.api(`/web-api/analytics/predictive?origin=${encodeURIComponent(origin)}${filter}`),
       SG.api(`/web-api/analytics/cleaning-comparison?origin=${encodeURIComponent(origin)}${filter}`),
+      SG.api(`/web-api/analytics/lab-summary?origin=${encodeURIComponent(origin)}${filter}`),
       SG.api(`/web-api/history?type=panel.telemetry&origin=${encodeURIComponent(origin)}&limit=180`),
       isSim ? SG.api('/web-api/simulation/benchmarks') : Promise.resolve(null),
     ]);
@@ -60,17 +63,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const grid = document.getElementById('an-panels-grid');
     if (eRes.ok) {
       const d = eRes.data;
-      if (d.mixed_simulation_runs && !runId) {
+      if (d.mixed_simulation_runs && !runSelect) {
         const select = document.createElement('select');
         select.id = 'an-run';
         select.className = 'select';
-        select.setAttribute('aria-label', 'Simulation run');
+        select.setAttribute('aria-label', 'Simulation run scope');
+        select.add(new Option('All simulated runs (comparison)', '__all__'));
         Object.keys(d.by_run).forEach((run) => select.add(new Option(run, run)));
+        select.value = '__all__';
         select.onchange = load;
         noteEl.replaceChildren(select);
-        return load();
       }
-      const srcPanels = d.panels || {};
+      let srcPanels = d.panels || {};
+      const hasData = Object.values(srcPanels).some((v) => v && v.avg_power_w != null);
+      if (!hasData && d.by_run) {
+        const entries = Object.entries(d.by_run);
+        const picked = entries.find(([k, v]) => k.startsWith('SIM-DEMO-') && v?.['SG-P01']?.avg_power_w != null)
+          || entries.find(([, v]) => v?.['SG-P01']?.avg_power_w != null)
+          || entries.at(-1);
+        if (picked) {
+          srcPanels = picked[1] || {};
+          const tag = document.createElement('small');
+          tag.className = 'muted';
+          tag.style.display = 'block';
+          tag.style.marginTop = '6px';
+          tag.textContent = `Showing unmixed per-panel energy metrics for ${picked[0]} (pick any run above to inspect it individually).`;
+          noteEl.append(tag);
+        }
+      }
       const history = document.getElementById('an-history');
       history.replaceChildren();
       const series = d.series || [];
@@ -126,17 +146,46 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="kv-row"><span class="kv-key">Resets / Gaps</span><span class="kv-val">${s.counter_resets || 0} / ${s.missing_intervals || 0}</span></div>
         </div>`;
       }).join('');
+    }
+
+    // Lab analytics summary KPIs, energy donut, fault donut & power-loss graph
+    if (lRes.ok) {
+      const ls = lRes.data;
+      const cm = ls.cleaning_metrics || {};
+      const rt = ls.response_times || {};
+      setText('an-kpi-robot-wh', `${SG.fmtNum(cm.total_robot_energy_wh, 2)} Wh`);
+      setText('an-kpi-jobs-sub', `${cm.verified_jobs || 0} verified / ${cm.total_jobs || 0} jobs`);
+      setText('an-kpi-net-wh', `${cm.net_energy_benefit_wh >= 0 ? '+' : ''}${SG.fmtNum(cm.net_energy_benefit_wh, 2)} Wh`);
+      setText('an-kpi-resp-s', rt.mean_fault_to_job_s != null ? `${SG.fmtNum(rt.mean_fault_to_job_s, 1)} s` : '—');
+      setText('an-kpi-dur-sub', rt.mean_job_duration_s != null ? `Duration: ${SG.fmtNum(rt.mean_job_duration_s, 1)} s` : 'Duration: —');
+      setText('an-kpi-delta-pct', cm.avg_recovery_delta_pct != null ? `+${SG.fmtNum(cm.avg_recovery_delta_pct, 1)}%` : '—');
+      setText('an-kpi-pair-sub', cm.avg_before_pct != null && cm.avg_after_pct != null ? `${SG.fmtNum(cm.avg_before_pct, 1)}% → ${SG.fmtNum(cm.avg_after_pct, 1)}%` : 'Paired PR delta');
 
       if (window.SGCharts?.renderDonut) {
+        const ec = ls.energy_contribution_wh || {};
         const cols = { 'SG-P01': 'var(--blue)', 'SG-P02': 'var(--teal)', 'SG-P03': '#6366F1' };
         SGCharts.renderDonut(
           document.getElementById('an-donut-chart'),
-          ['SG-P01', 'SG-P02', 'SG-P03'].map((pid) => ({
-            label: pid,
-            value: Number((srcPanels[pid] || {}).avg_power_w) || 0,
-            color: cols[pid],
+          ['SG-P01', 'SG-P02', 'SG-P03'].map((pid) => ({ label: pid, value: Number(ec[pid]) || 0, color: cols[pid] })),
+          { size: 152, stroke: 18, unit: 'Wh', digits: 3, centerLabel: 'Energy Wh', emptyText: 'No valid Wh samples yet' }
+        );
+        const byCode = (ls.fault_distribution || {}).by_code || {};
+        const fCols = ['var(--warning)', 'var(--critical)', 'var(--blue)', 'var(--teal)', '#6366F1'];
+        SGCharts.renderDonut(
+          document.getElementById('an-fault-donut'),
+          Object.entries(byCode).map(([code, cnt], idx) => ({
+            label: code.replaceAll('_', ' ').toLowerCase(),
+            value: Number(cnt) || 0,
+            color: fCols[idx % fCols.length],
           })),
-          { size: 152, stroke: 18, unit: 'W', digits: 2, centerLabel: 'Mean array', emptyText: 'No valid samples yet' }
+          { size: 152, stroke: 18, unit: '', digits: 0, centerLabel: 'Faults', emptyText: 'No faults recorded' }
+        );
+      }
+      if (window.SGCharts?.renderLineTrend) {
+        SGCharts.renderLineTrend(
+          document.getElementById('an-loss-chart'),
+          (ls.power_loss_series || []).map((pt) => ({ ts: pt.ts, value: pt.loss_w })),
+          { unit: 'W', digits: 2, color: 'var(--warning)', height: 210, label: 'Power loss (expected − actual, W)', emptyText: 'No paired expected/actual loss samples yet.' }
         );
       }
     }
@@ -162,19 +211,21 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Before vs after cleaning grouped bars
+    // Before vs after cleaning grouped bars (uses exact keys from build_cleaning_comparisons!)
     if (window.SGCharts?.renderGroupedBars) {
       const comps = cRes.ok ? (cRes.data.comparisons || []) : [];
       SGCharts.renderGroupedBars(
         document.getElementById('an-clean-compare'),
-        comps.map((c) => ({
-          label: c.panel_id || c.job_id,
-          sub: c.verified ? 'verified' : (c.state || ''),
-          before: c.before_pr != null ? c.before_pr * 100 : null,
-          after: c.after_pr != null ? c.after_pr * 100 : null,
-          delta: c.delta_pr != null ? c.delta_pr * 100 : null,
-        })),
-        { unit: '%', emptyText: 'No paired before/after cleaning jobs recorded yet.' }
+        comps
+          .filter((c) => c.before_ratio_pct != null || c.after_ratio_pct != null)
+          .map((c) => ({
+            label: c.panel_id || c.job_id,
+            sub: c.state,
+            before: c.before_ratio_pct,
+            after: c.after_ratio_pct,
+            delta: c.recovery_delta_pct,
+          })),
+        { unit: '%', emptyText: 'Run the automated demo or a cleaning workflow to populate paired before/after ratios.' }
       );
     }
 
@@ -205,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }).join('');
     }
 
-    // Benchmarks table & latest policy bar chart
+    // Benchmarks table & policy comparison bars
     const tbody = document.getElementById('an-bench-body');
     const policyBars = document.getElementById('an-policy-bars');
     if (bRes?.ok && (bRes.data.benchmarks || []).length) {
@@ -217,12 +268,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${SG.esc((b.seeds || []).join(', '))}</td>
         <td><a class="btn btn-sm" href="/web-api/simulation/benchmarks/${SG.esc(b.bench_id)}/export.csv">CSV</a></td>
       </tr>`).join('');
-      const agg = list[0].aggregates || {};
+      const agg = (lRes.ok && lRes.data.latest_benchmark?.aggregates) || list[0].aggregates || {};
       if (policyBars && window.SGCharts?.renderBarComparison) {
         SGCharts.renderBarComparison(
           policyBars,
           Object.entries(agg).map(([pol, v]) => ({
-            label: `${pol} (false=${v.total_false_dispatches ?? 0})`,
+            label: `${pol} (false=${v.total_false_dispatches ?? 0}, clean=${v.total_cleanings ?? 0})`,
             value: Number(v.sum_recovered_wh) || 0,
             color: pol === 'evidence_gated' ? 'var(--teal)' : 'var(--blue)',
           })),

@@ -17,7 +17,29 @@
       <a class="btn btn-primary btn-sm" id="an-pdf-link" href="/web-api/reports/summary.pdf?origin=simulated">Download PDF</a>
     </div>
   </div>
-  <div id="an-mixed-note"></div>
+  <div id="an-mixed-note" style="margin-bottom:12px"></div>
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Robot energy used</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-robot-wh">—</div>
+      <small class="muted" id="an-kpi-jobs-sub">0 missions</small>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Net energy benefit</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-net-wh">—</div>
+      <small class="muted">Est. recovery &minus; robot Wh</small>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Fault &rarr; job response</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-resp-s">—</div>
+      <small class="muted" id="an-kpi-dur-sub">Duration: —</small>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <span class="kv-key">Avg cleaning recovery</span>
+      <div style="font-size:22px;font-weight:700;margin-top:4px" id="an-kpi-delta-pct">—</div>
+      <small class="muted" id="an-kpi-pair-sub">Paired PR delta</small>
+    </div>
+  </div>
   <div id="an-history"></div>
   <div class="grid-3" id="an-panels-grid">
     <div class="skeleton" style="height:160px"></div>
@@ -29,13 +51,28 @@
 <section class="section reveal reveal-2">
   <div class="grid-2">
     <div class="glass-panel glass-panel-flat">
-      <h3 style="margin:0 0 8px;font-size:15px">Panel contribution share</h3>
-      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Share of average power across P01, P02 and P03 for valid paired samples</p>
+      <h3 style="margin:0 0 4px;font-size:15px">Energy contribution share</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Accumulated Wh share across P01, P02 and P03 for the selected source &amp; run scope.</p>
       <div id="an-donut-chart" style="min-height:175px;display:flex;align-items:center;justify-content:center"></div>
     </div>
     <div class="glass-panel glass-panel-flat">
-      <h3 style="margin:0 0 8px;font-size:15px">Irradiance vs generated power</h3>
-      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Observed valid telemetry pairs (relative light is uncalibrated; missing points skipped)</p>
+      <h3 style="margin:0 0 4px;font-size:15px">Fault distribution</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Count of recorded faults grouped by fault code (device and simulation stay separated).</p>
+      <div id="an-fault-donut" style="min-height:175px;display:flex;align-items:center;justify-content:center"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Power loss &amp; recovery timeline</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Array expected minus actual power (W). Drops sharply back toward zero after verified cleaning.</p>
+      <div id="an-loss-chart"></div>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 4px;font-size:15px">Irradiance vs generated power</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Paired valid samples (relative light is uncalibrated; missing/invalid points skipped).</p>
       <div id="an-scatter-chart"></div>
     </div>
   </div>
@@ -44,13 +81,13 @@
 <section class="section reveal reveal-2">
   <div class="grid-2">
     <div class="glass-panel glass-panel-flat">
-      <h3 style="margin:0 0 8px;font-size:15px">Before vs after cleaning</h3>
-      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Paired performance recovery across recorded cleaning jobs</p>
+      <h3 style="margin:0 0 4px;font-size:15px">Before vs after cleaning</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Comparable paired 3-sample mean performance ratios recorded by the workflow engine.</p>
       <div id="an-clean-compare"></div>
     </div>
     <div class="glass-panel glass-panel-flat">
-      <h3 style="margin:0 0 8px;font-size:15px">Latest policy recovery comparison</h3>
-      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Synthetic benchmark comparison (not measured field savings)</p>
+      <h3 style="margin:0 0 4px;font-size:15px">Cleaning policy comparison</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12px">Energy recovered (Wh) and false dispatches across identical seeds (synthetic benchmark).</p>
       <div id="an-policy-bars"></div>
     </div>
   </div>
@@ -85,7 +122,7 @@
 
 <section class="section reveal reveal-3">
   <details class="research-details" id="an-research-guide">
-    <summary>Engineering Research Guide — Solar Physics Equations, Assumptions &amp; Optional ML Readiness</summary>
+    <summary>Engineering Research Guide — Physics Equations, Assumptions &amp; Optional ML Readiness</summary>
     <p class="muted" style="font-size:12.5px;margin:10px 0" id="an-physics-meta">Loading physics model metadata…</p>
     <div class="research-eq-grid" id="an-physics-eqs"></div>
     <ul class="muted" style="font-size:12px;margin:8px 0 14px;padding-left:18px" id="an-physics-assumptions"></ul>

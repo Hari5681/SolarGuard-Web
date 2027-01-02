@@ -2,6 +2,7 @@
 {% block content %}
 <div class="tabs reveal" data-tabs>
   <button type="button" class="tab-btn active" data-tab="prefs">Preferences &amp; Connection</button>
+  <button type="button" class="tab-btn" data-tab="monitoring">Monitoring &amp; Thresholds</button>
   <button type="button" class="tab-btn" data-tab="users">Users &amp; Devices</button>
   <button type="button" class="tab-btn" data-tab="audit">Backup, Retention &amp; Audit</button>
 </div>
@@ -63,7 +64,31 @@
     </section>
   </div>
 
-  <!-- Tab 2: Users & Devices -->
+  <!-- Tab 2: Monitoring & Detection Thresholds -->
+  <div class="tab-panel" data-tab-panel="monitoring">
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Anomaly &amp; cleaning-optimization thresholds</h2>
+          <p class="section-subtitle">Persisted in SQLite v8 · validated bounds enforce safety reserves and hysteresis ordering</p>
+        </div>
+      </div>
+      <form id="set-thresholds-form" class="glass-panel glass-panel-flat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:780px">
+        <div class="field"><label for="th-low">Low performance warn (ratio)</label><input class="input" id="th-low" type="number" step="0.01" min="0.5" max="0.95"></div>
+        <div class="field"><label for="th-rec">Recovery hysteresis (ratio)</label><input class="input" id="th-rec" type="number" step="0.01" min="0.6" max="0.99"></div>
+        <div class="field"><label for="th-crit">Critical fault threshold (ratio)</label><input class="input" id="th-crit" type="number" step="0.01" min="0.2" max="0.75"></div>
+        <div class="field"><label for="th-temp">Temperature warning (°C)</label><input class="input" id="th-temp" type="number" step="1" min="40" max="95"></div>
+        <div class="field"><label for="th-pers">Persistence samples</label><input class="input" id="th-pers" type="number" step="1" min="2" max="10"></div>
+        <div class="field"><label for="th-res">Robot battery reserve (%)</label><input class="input" id="th-res" type="number" step="1" min="15" max="80"></div>
+        <div style="grid-column:1 / -1;display:flex;align-items:center;gap:12px">
+          <button class="btn btn-primary btn-sm" type="submit">Save thresholds</button>
+          <span class="muted" style="font-size:12px">Never overrides hardware actuation lock (403).</span>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Tab 3: Users & Devices -->
   <div class="tab-panel" data-tab-panel="users">
     <section class="section">
       <div class="grid-2">
@@ -105,31 +130,17 @@
     </section>
   </div>
 
-  <!-- Tab 3: Backup, Retention & Security Audit -->
+  <!-- Tab 4: Backup, Retention & Security Audit -->
   <div class="tab-panel" data-tab-panel="audit">
     <section class="section">
       <div class="grid-2">
         <div class="glass-panel glass-panel-flat">
-          <h3 style="margin:0 0 8px;font-size:15px">Detection thresholds</h3>
-          <form id="set-thresholds-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div class="field"><label for="th-low">Low PR warn</label><input class="input" id="th-low" type="number" step="0.01" min="0.5" max="0.95"></div>
-            <div class="field"><label for="th-rec">Recovery PR</label><input class="input" id="th-rec" type="number" step="0.01" min="0.6" max="0.99"></div>
-            <div class="field"><label for="th-crit">Critical PR</label><input class="input" id="th-crit" type="number" step="0.01" min="0.2" max="0.75"></div>
-            <div class="field"><label for="th-temp">Temp warn (°C)</label><input class="input" id="th-temp" type="number" step="1" min="40" max="95"></div>
-            <div class="field"><label for="th-pers">Persistence samples</label><input class="input" id="th-pers" type="number" step="1" min="2" max="10"></div>
-            <div class="field"><label for="th-res">Battery reserve (%)</label><input class="input" id="th-res" type="number" step="1" min="15" max="80"></div>
-            <button class="btn btn-primary btn-sm" type="submit" style="grid-column:1 / -1;width:fit-content">Save thresholds</button>
-          </form>
+          <h3 style="margin:0 0 8px;font-size:15px">Data retention</h3>
+          <p class="muted" style="margin:0;font-size:13px">SQLite WAL storage uses explicit dry-run pruning via <code>backend.database.prune_events()</code> defaulting to <code>simulated</code> events older than 30 days. Device measurements are preserved unless explicitly selected.</p>
         </div>
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div class="glass-panel glass-panel-flat">
-            <h3 style="margin:0 0 8px;font-size:15px">Data retention</h3>
-            <p class="muted" style="margin:0;font-size:13px">SQLite WAL storage uses explicit dry-run pruning via <code>backend.database.prune_events()</code> defaulting to <code>simulated</code> events older than 30 days. Device measurements are preserved unless explicitly selected.</p>
-          </div>
-          <div class="glass-panel glass-panel-flat">
-            <h3 style="margin:0 0 8px;font-size:15px">Backup &amp; recovery</h3>
-            <p class="muted" style="margin:0;font-size:13px">Consistent online backups use SQLite's backup API via <code>backend.database.backup_database()</code>. See <code>docs/BACKUP_AND_RECOVERY.md</code> in SolarGuard-Backend.</p>
-          </div>
+        <div class="glass-panel glass-panel-flat">
+          <h3 style="margin:0 0 8px;font-size:15px">Backup &amp; recovery</h3>
+          <p class="muted" style="margin:0;font-size:13px">Consistent online backups use SQLite's backup API via <code>backend.database.backup_database()</code>. See <code>docs/BACKUP_AND_RECOVERY.md</code> in SolarGuard-Backend.</p>
         </div>
       </div>
     </section>

@@ -146,6 +146,12 @@ def analytics_cleaning_comparison():
     return _forward('GET', '/api/v1/analytics/cleaning-comparison', params=request.args.to_dict(flat=True))
 
 
+@proxy_bp.route('/analytics/lab-summary')
+@require_login
+def analytics_lab_summary():
+    return _forward('GET', '/api/v1/analytics/lab-summary', params=request.args.to_dict(flat=True))
+
+
 @proxy_bp.route('/physics/model')
 @require_login
 def physics_model():
@@ -361,6 +367,20 @@ def sim_demo_start():
 @require_csrf
 def sim_demo_stop():
     return _forward('POST', '/api/v1/simulation/demo/stop', json_body=request.get_json(silent=True) or {})
+
+
+@proxy_bp.route('/simulation/demo/pause', methods=['POST'])
+@require_login
+@require_csrf
+def sim_demo_pause():
+    return _forward('POST', '/api/v1/simulation/demo/pause', json_body=request.get_json(silent=True) or {})
+
+
+@proxy_bp.route('/simulation/demo/resume', methods=['POST'])
+@require_login
+@require_csrf
+def sim_demo_resume():
+    return _forward('POST', '/api/v1/simulation/demo/resume', json_body=request.get_json(silent=True) or {})
 
 
 @proxy_bp.route('/export.csv')

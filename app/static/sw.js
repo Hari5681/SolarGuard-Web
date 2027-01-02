@@ -1,5 +1,5 @@
 // Safe static-shell-only service worker. NEVER caches authenticated HTML, credentials, or /web-api responses.
-const CACHE_NAME = 'solarguard-static-v16';
+const CACHE_NAME = 'solarguard-static-v18';
 const STATIC_ASSETS = [
   '/static/css/tokens.css',
   '/static/css/layout.css',

@@ -6,6 +6,20 @@ window.SGLive = (function () {
   const listeners = new Set();
 
   function setConnBadge(state, detail) {
+    const tag = document.getElementById('conn-stale-tag');
+    if (tag) {
+      if (state === 'stale') {
+        tag.textContent = '· stale';
+        tag.dataset.state = 'stale';
+        tag.hidden = false;
+      } else if (state === 'offline') {
+        tag.textContent = '· offline';
+        tag.dataset.state = 'offline';
+        tag.hidden = false;
+      } else {
+        tag.hidden = true;
+      }
+    }
     const badge = document.getElementById('conn-badge');
     if (!badge) return;
     badge.className = 'pill ' + (

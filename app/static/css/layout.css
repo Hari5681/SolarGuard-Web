@@ -283,3 +283,5 @@ button.mobile-menu-btn { display: none; }
   outline: none;
 }
 .origin-select option { background: var(--card); color: var(--text); }
+.stale-micro { font-size: 11px; font-weight: 600; color: var(--warning); margin-left: 2px; white-space: nowrap; }
+.stale-micro[data-state="offline"] { color: var(--critical); }

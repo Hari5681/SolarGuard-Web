@@ -45,3 +45,8 @@ See the [42 screenshot gallery and regression results](docs/dashboard-review.md)
 
 - 28 fresh Chrome headless screenshots (`1440×900` desktop & `390×844` mobile, light & dark modes across all 7 pages, `OVERFLOWS=0`): `docs/screenshots-v083/`.
 - Compact topbar provenance selector (`Simulation` / `Device` / `Replay`), one-click continuous closed-loop demo (`Start demo` / `Stop demo` on Overview and Simulation Lab), live SSE updates verified without full-page reloads.
+
+## v0.8.4 Experiment & Analytics Laboratory
+
+- 28 fresh desktop (`1440×900`) & mobile (`390×844`) Light & Dark PNG screenshots (`OVERFLOWS=0`, full-height Analytics shots with live verified cleaning pairs & policy comparisons): `docs/screenshots-v084/`.
+- Dedicated `Monitoring & Thresholds` tab in Settings; compact topbar `· stale` / `· offline` micro-indicator inside provenance pill; AI Laboratory workflow strip + `SIM-FIXTURE-NO-MODEL` distinction banner; `Sensor fault` dropdown & `Pause/Resume` controls in Simulation Lab; full Analytics lab KPIs, energy/fault donuts, power-loss recovery curve, paired before/after cleaning bars, and policy comparisons.

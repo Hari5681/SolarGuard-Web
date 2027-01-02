@@ -3,18 +3,16 @@
 <section class="section reveal">
   <div class="section-header">
     <div>
-      <h2 class="section-title">One-click continuous demo</h2>
-      <p class="section-subtitle">Streams seeded closed-loop telemetry, faults, camera fixtures, cleaning missions, docking &amp; recovery checks (simulated only)</p>
+      <h2 class="section-title">One-click continuous demo (8-stage lifecycle)</h2>
+      <p class="section-subtitle">Healthy &rarr; dust &rarr; electrical anomaly &rarr; camera fixture &rarr; job request/ACK &rarr; robot mission &rarr; docking &rarr; paired recovery verification</p>
     </div>
     <span class="pill" id="demo-status-pill">Stopped</span>
   </div>
-  <div class="glass-panel glass-panel-flat" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+  <div class="glass-panel glass-panel-flat" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <select class="select" id="demo-scenario" style="width:auto">
       <option value="long_gradual_dust" selected>long_gradual_dust</option>
       <option value="long_mixed_soiling_and_shade">long_mixed_soiling_and_shade</option>
       <option value="gradual_dust">gradual_dust</option>
-      <option value="daylight_variation">daylight_variation</option>
-      <option value="cloud_cover">cloud_cover</option>
     </select>
     <select class="select" id="demo-policy" style="width:auto">
       <option value="evidence_gated" selected>evidence_gated</option>
@@ -23,11 +21,12 @@
       <option value="no_clean">no_clean</option>
     </select>
     <select class="select" id="demo-interval" style="width:auto" aria-label="Tick interval">
-      <option value="1.5">1.5 s / tick</option>
-      <option value="2.0" selected>2.0 s / tick</option>
-      <option value="4.0">4.0 s / tick</option>
+      <option value="1.0">1.0 s / tick</option>
+      <option value="1.5" selected>1.5 s / tick</option>
+      <option value="3.0">3.0 s / tick</option>
     </select>
     <button type="button" class="btn btn-primary btn-sm" id="demo-start-btn">Start continuous demo</button>
+    <button type="button" class="btn btn-sm" id="demo-pause-btn" disabled>Pause</button>
     <button type="button" class="btn btn-sm" id="demo-stop-btn" disabled>Stop demo</button>
     <span class="muted mono" id="demo-meta" style="font-size:12px;margin-left:auto">—</span>
   </div>
@@ -74,6 +73,14 @@
           <option value="SG-P01">SG-P01</option>
           <option value="SG-P02" selected>SG-P02</option>
           <option value="SG-P03">SG-P03</option>
+        </select>
+      </label>
+      <label>Sensor fault
+        <select class="select" id="lab-sensor-fault" style="width:auto">
+          <option value="" selected>None</option>
+          <option value="SG-P01">Disconnect SG-P01</option>
+          <option value="SG-P02">Disconnect SG-P02</option>
+          <option value="SG-P03">Disconnect SG-P03</option>
         </select>
       </label>
       <label><input type="checkbox" id="lab-obstacle"> Obstacle</label>
@@ -129,13 +136,13 @@
 
 <section class="section reveal reveal-2">
   <div class="section-header">
-    <div><h2 class="section-title">Run history</h2><p class="section-subtitle">Step, pause, resume, stop or reset (creates new revision ID)</p></div>
+    <div><h2 class="section-title">Saved runs &amp; comparison</h2><p class="section-subtitle">Step, pause, resume, stop or reset (creates new revision ID)</p></div>
     <button class="btn btn-sm" id="sim-refresh-btn">Refresh</button>
   </div>
   <div class="table-wrap">
     <table class="data-table">
-      <thead><tr><th>Run ID</th><th>Scenario</th><th>Policy</th><th>State</th><th>Step</th><th>Virtual time</th><th>Controls</th></tr></thead>
-      <tbody id="sim-runs-body"><tr><td colspan="7" class="muted">Loading runs…</td></tr></tbody>
+      <thead><tr><th>Run ID</th><th>Scenario</th><th>Policy</th><th>Seed</th><th>State</th><th>Step</th><th>Clean / Esc</th><th>Energy (Wh)</th><th>Controls</th></tr></thead>
+      <tbody id="sim-runs-body"><tr><td colspan="9" class="muted">Loading runs…</td></tr></tbody>
     </table>
   </div>
 </section>
