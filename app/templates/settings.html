@@ -15,6 +15,14 @@
           <div class="section-header"><div><h2 class="section-title">Appearance &amp; display</h2></div></div>
           <div style="display:flex;flex-direction:column;gap:18px">
             <div class="field">
+              <label>Data source</label>
+              <div class="segmented" role="group" aria-label="Data source" style="width:fit-content">
+                <button type="button" data-origin-btn="simulated">Simulation</button>
+                <button type="button" data-origin-btn="device">Device</button>
+                <button type="button" data-origin-btn="replay">Replay</button>
+              </div>
+            </div>
+            <div class="field">
               <label>Theme</label>
               <div class="segmented" style="width:fit-content">
                 <button type="button" data-theme-btn="light">Light</button>
