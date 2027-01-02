@@ -3,8 +3,66 @@
 <section class="section reveal">
   <div class="section-header">
     <div>
+      <h2 class="section-title">Interactive physics lab</h2>
+      <p class="section-subtitle">Emits canonical <code>simulated</code> envelopes only · never modifies real device records or triggers hardware</p>
+    </div>
+    <span class="pill pill-info" id="lab-run-pill">Ready</span>
+  </div>
+  <div class="glass-panel glass-panel-flat">
+    <div class="lab-grid">
+      <div class="lab-slider-row">
+        <div class="lab-slider-head"><span>Sunlight</span><strong id="lab-sun-val">0.85</strong></div>
+        <input type="range" id="lab-sun" min="0.05" max="1.0" step="0.05" value="0.85">
+      </div>
+      <div class="lab-slider-row">
+        <div class="lab-slider-head"><span>Ambient temp</span><strong id="lab-temp-val">30 °C</strong></div>
+        <input type="range" id="lab-temp" min="15" max="55" step="1" value="30">
+      </div>
+      <div class="lab-slider-row">
+        <div class="lab-slider-head"><span>Dust (target panel)</span><strong id="lab-dust-val">0%</strong></div>
+        <input type="range" id="lab-dust" min="0" max="80" step="5" value="0">
+      </div>
+      <div class="lab-slider-row">
+        <div class="lab-slider-head"><span>Shading (target panel)</span><strong id="lab-shade-val">0%</strong></div>
+        <input type="range" id="lab-shade" min="0" max="80" step="5" value="0">
+      </div>
+      <div class="lab-slider-row">
+        <div class="lab-slider-head"><span>Robot battery SoC</span><strong id="lab-soc-val">85%</strong></div>
+        <input type="range" id="lab-soc" min="10" max="100" step="5" value="85">
+      </div>
+      <div class="lab-slider-row">
+        <div class="lab-slider-head"><span>Virtual speed</span><strong id="lab-speed-val">1x</strong></div>
+        <input type="range" id="lab-speed" min="1" max="5" step="1" value="1">
+      </div>
+    </div>
+    <div class="lab-toggles">
+      <label>Target panel
+        <select class="select" id="lab-target" style="width:auto">
+          <option value="SG-P01">SG-P01</option>
+          <option value="SG-P02" selected>SG-P02</option>
+          <option value="SG-P03">SG-P03</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="lab-obstacle"> Obstacle</label>
+      <label><input type="checkbox" id="lab-offline"> Connectivity loss</label>
+      <div class="row-actions" style="margin-left:auto">
+        <button class="btn btn-primary btn-sm" type="button" id="lab-step-btn">Step once</button>
+        <button class="btn btn-sm" type="button" id="lab-stream-btn">Start auto-stream</button>
+        <button class="btn btn-sm" type="button" id="lab-reset-btn">Reset lab</button>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div id="lab-power-chart"></div>
+      <div id="lab-battery-chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="section-header">
+    <div>
       <h2 class="section-title">Scenario controls</h2>
-      <p class="section-subtitle">Synthetic readings only · no hardware commands</p>
+      <p class="section-subtitle">Deterministic seeded runs · synthetic readings only</p>
     </div>
     <span class="pill pill-info">Uncalibrated virtual clock</span>
   </div>

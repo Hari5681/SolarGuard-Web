@@ -248,6 +248,28 @@ document.addEventListener('DOMContentLoaded', () => {
     setText(document.getElementById('m-perf-pct'), avgPerf == null ? '—' : SG.fmtNum(avgPerf * 100, 1) + '%');
     setText(document.getElementById('m-health-sub'), hasP ? `${healthyCnt} of 3 healthy` : '—');
 
+    const donutEl = document.getElementById('ov-panel-donut');
+    if (donutEl && window.SGCharts?.renderDonut) {
+      const colors = { 'SG-P01': 'var(--blue)', 'SG-P02': 'var(--teal)', 'SG-P03': '#6366F1' };
+      const slices = ['SG-P01', 'SG-P02', 'SG-P03'].map((pid) => {
+        const p = (s.panels || {})[pid];
+        return {
+          label: pid.slice(-3),
+          value: p?.quality === 'valid' && p.power_w != null ? Number(p.power_w) : 0,
+          color: colors[pid],
+        };
+      });
+      SGCharts.renderDonut(donutEl, slices, {
+        size: 146,
+        stroke: 17,
+        unit: 'W',
+        digits: 2,
+        centerLabel: 'Array power',
+        emptyText: 'No valid live readings',
+        ariaLabel: 'Live power contribution by solar panel',
+      });
+    }
+
     const r = s.robot;
     const robotLive = s.connectivity?.robot?.status === 'online';
     setText(document.getElementById('battery'), r?.battery_soc == null ? '—' : SG.fmtNum(r.battery_soc, 0) + '%');

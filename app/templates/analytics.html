@@ -27,6 +27,36 @@
 </section>
 
 <section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 8px;font-size:15px">Panel contribution share</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Share of average power across P01, P02 and P03 for valid paired samples</p>
+      <div id="an-donut-chart" style="min-height:175px;display:flex;align-items:center;justify-content:center"></div>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 8px;font-size:15px">Irradiance vs generated power</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Observed valid telemetry pairs (relative light is uncalibrated; missing points skipped)</p>
+      <div id="an-scatter-chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
+  <div class="grid-2">
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 8px;font-size:15px">Before vs after cleaning</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Paired performance recovery across recorded cleaning jobs</p>
+      <div id="an-clean-compare"></div>
+    </div>
+    <div class="glass-panel glass-panel-flat">
+      <h3 style="margin:0 0 8px;font-size:15px">Latest policy recovery comparison</h3>
+      <p class="muted" style="margin:0 0 12px;font-size:12.5px">Synthetic benchmark comparison (not measured field savings)</p>
+      <div id="an-policy-bars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal reveal-2">
   <div class="section-header">
     <div>
       <h2 class="section-title">Performance trends &amp; cleaning recommendations</h2>
@@ -51,6 +81,22 @@
       <tbody id="an-bench-body"><tr><td colspan="5" class="muted">—</td></tr></tbody>
     </table>
   </div>
+</section>
+
+<section class="section reveal reveal-3">
+  <details class="research-details" id="an-research-guide">
+    <summary>Engineering Research Guide — Solar Physics Equations, Assumptions &amp; Optional ML Readiness</summary>
+    <p class="muted" style="font-size:12.5px;margin:10px 0" id="an-physics-meta">Loading physics model metadata…</p>
+    <div class="research-eq-grid" id="an-physics-eqs"></div>
+    <ul class="muted" style="font-size:12px;margin:8px 0 14px;padding-left:18px" id="an-physics-assumptions"></ul>
+    <h4 style="margin:12px 0 6px;font-size:13px">Optional Open-Source AI/ML &amp; Physics Adapters</h4>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Adapter</th><th>Package</th><th>Installed</th><th>Version</th><th>License</th><th>Readiness</th></tr></thead>
+        <tbody id="an-ml-candidates-body"><tr><td colspan="6" class="muted">—</td></tr></tbody>
+      </table>
+    </div>
+  </details>
 </section>
 {% endblock %}
 {% block scripts %}<script src="/static/js/pages/analytics.js"></script>{% endblock %}

@@ -790,3 +790,16 @@ html[data-theme="dark"] .ov2-panel-media img { filter: brightness(0.84) contrast
   .ov2-panel { grid-template-columns: 84px minmax(0, 1fr); }
   .ov2-panel-media { width: 84px; height: 74px; }
 }
+
+/* v0.8 Overview balanced row for Donut + Robot/Warehouse + AI/Alerts/Cleaning */
+.ov2-row3 { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.85fr); gap: 14px; }
+.ov2-row4 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.875fr) minmax(0, 0.875fr); gap: 14px; }
+.ov2-stack-pair { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 1120px) {
+  .ov2-row3 { grid-template-columns: 1fr; }
+  .ov2-row4 { grid-template-columns: 1fr 1fr; }
+  .ov2-row4 > .ov2-rw-card { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .ov2-row4 { grid-template-columns: 1fr; }
+}

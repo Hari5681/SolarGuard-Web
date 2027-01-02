@@ -275,7 +275,18 @@ document.addEventListener('DOMContentLoaded', () => {
     } else SG.toast(res.data?.error || 'Split failed', 'critical');
   });
 
-  document.getElementById('ai-refresh-btn')?.addEventListener('click', () => { load(); loadDatasetSummary(); });
+  async function loadConfusionMatrix() {
+    const el = document.getElementById('ai-confusion-matrix');
+    if (!el || !window.SGCharts?.renderConfusionMatrix) return;
+    const [mRes, cRes] = await Promise.all([SG.api('/web-api/ai/models'), SG.api('/web-api/ai/classes')]);
+    const classes = cRes.ok ? (cRes.data.classes || []) : [];
+    const active = mRes.ok ? mRes.data.active : null;
+    const matrix = active?.eval_metrics?.confusion_matrix || null;
+    SGCharts.renderConfusionMatrix(el, classes, matrix);
+  }
+
+  document.getElementById('ai-refresh-btn')?.addEventListener('click', () => { load(); loadDatasetSummary(); loadConfusionMatrix(); });
   load();
   loadDatasetSummary();
+  loadConfusionMatrix();
 });

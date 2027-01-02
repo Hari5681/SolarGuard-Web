@@ -43,19 +43,19 @@
         </a>
         <a class="nav-item {{ 'active' if active_page == 'ai_faults' }}" href="/ai-faults">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span class="nav-label">AI &amp; Faults</span>
+          <span class="nav-label">AI Vision &amp; Faults</span>
         </a>
         <a class="nav-item {{ 'active' if active_page == 'robot_cleaning' }}" href="/robot-cleaning">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="8" width="16" height="10" rx="2"/><path d="M12 4v4M8 13h.01M16 13h.01M7 18v2M17 18v2"/></svg>
-          <span class="nav-label">Robot &amp; Cleaning</span>
+          <span class="nav-label">Robot &amp; Warehouse</span>
         </a>
         <a class="nav-item {{ 'active' if active_page == 'analytics' }}" href="/analytics">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m7 15 4-4 4 3 5-7"/></svg>
-          <span class="nav-label">Analytics &amp; Reports</span>
+          <span class="nav-label">Analytics</span>
         </a>
         <a class="nav-item {{ 'active' if active_page == 'simulation' }}" href="/simulation">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          <span class="nav-label">Simulation</span>
+          <span class="nav-label">Simulation Lab</span>
         </a>
         <a class="nav-item {{ 'active' if active_page == 'settings' }}" href="/settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
@@ -78,6 +78,9 @@
         </div>
 
         <div class="topbar-right">
+          <a class="btn btn-icon" href="/ai-faults" id="topbar-bell-link" title="Alerts &amp; faults" aria-label="Alerts and faults" style="border-radius:999px">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </a>
           <button class="btn btn-icon" id="theme-toggle-btn" title="Toggle theme" aria-label="Toggle theme" style="border-radius:999px">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg>
           </button>

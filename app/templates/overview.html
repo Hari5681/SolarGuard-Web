@@ -71,8 +71,8 @@
     {% endfor %}
   </section>
 
-  <!-- Row 3: Large power chart + Compact robot & warehouse card -->
-  <section class="ov2-main reveal" aria-label="Power chart and robot status">
+  <!-- Row 3: Large power chart + Panel contribution donut -->
+  <section class="ov2-row3 reveal" aria-label="Power chart and panel contribution">
     <div class="ov2-card ov2-chart-card">
       <div class="ov2-card-head">
         <div>
@@ -97,6 +97,17 @@
       <div class="prod-chart-wrap" id="overview-power-chart"></div>
     </div>
 
+    <div class="ov2-card">
+      <div class="ov2-card-head">
+        <h2 class="ov2-card-title">Panel contribution</h2>
+        <span class="ov2-card-meta">Live W share</span>
+      </div>
+      <div id="ov-panel-donut" style="display:flex;align-items:center;justify-content:center;flex:1;min-height:190px"></div>
+    </div>
+  </section>
+
+  <!-- Row 4: Robot & warehouse + AI inspection/alerts + Cleaning mission -->
+  <section class="ov2-row4 reveal" aria-label="Robot, inspection, alerts, and cleaning">
     <div class="ov2-card ov2-rw-card">
       <div class="ov2-card-head">
         <h2 class="ov2-card-title">Robot &amp; warehouse</h2>
@@ -116,28 +127,27 @@
         <span class="ov2-buzzer" id="ov-wh-buzz">off</span>
       </div>
     </div>
-  </section>
 
-  <!-- Row 4: 3 balanced operational cards -->
-  <section class="ov2-trio reveal" aria-label="Inspection, alerts, and cleaning">
-    <div class="ov2-card">
-      <div class="ov2-card-head">
-        <h3 class="ov2-card-title">AI inspection</h3>
-        <span class="pill" id="ov-ai-badge">—</span>
+    <div class="ov2-stack-pair">
+      <div class="ov2-card" style="flex:1">
+        <div class="ov2-card-head">
+          <h3 class="ov2-card-title">AI analysis</h3>
+          <span class="pill" id="ov-ai-badge">—</span>
+        </div>
+        <p class="ov2-card-copy" id="ov-ai-text">—</p>
+        <a class="ov2-action-btn" href="/ai-faults">Open inspection &rarr;</a>
       </div>
-      <p class="ov2-card-copy" id="ov-ai-text">—</p>
-      <a class="ov2-action-btn" href="/ai-faults">Open inspection &rarr;</a>
-    </div>
 
-    <div class="ov2-card">
-      <div class="ov2-card-head">
-        <h3 class="ov2-card-title">Alerts &amp; voice</h3>
-        <span class="pill" id="ov-fault-pill">0 open</span>
-      </div>
-      <div class="ov2-card-copy" id="ov-fault-text">No active alerts</div>
-      <div class="ov2-card-foot">
-        <label class="ov2-toggle"><input type="checkbox" id="ov-voice-toggle"> Voice</label>
-        <a class="ov2-action-btn" href="/ai-faults">Review &rarr;</a>
+      <div class="ov2-card" style="flex:1">
+        <div class="ov2-card-head">
+          <h3 class="ov2-card-title">Alerts &amp; voice</h3>
+          <span class="pill" id="ov-fault-pill">0 open</span>
+        </div>
+        <div class="ov2-card-copy" id="ov-fault-text">No active alerts</div>
+        <div class="ov2-card-foot">
+          <label class="ov2-toggle"><input type="checkbox" id="ov-voice-toggle"> Voice</label>
+          <a class="ov2-action-btn" href="/ai-faults">Review &rarr;</a>
+        </div>
       </div>
     </div>
 

@@ -37,11 +37,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  const res = await SG.api('/web-api/health');
+  const [res, mqRes, thRes] = await Promise.all([
+    SG.api('/web-api/health'),
+    SG.api('/web-api/communication/mqtt-status'),
+    SG.api('/web-api/analytics/thresholds'),
+  ]);
   const el = document.getElementById('set-health');
   if (el) {
     el.innerHTML = res.ok
       ? `<span class="pill pill-healthy">OK · schema v${res.data.schema_version}</span>`
       : '<span class="pill pill-critical">Offline</span>';
   }
+  const mqEl = document.getElementById('set-mqtt-status');
+  if (mqEl) {
+    mqEl.textContent = mqRes.ok
+      ? (mqRes.data.paho_mqtt_installed ? `paho-mqtt ${mqRes.data.paho_mqtt_version} (disabled)` : 'Optional · not installed (HTTP REST active)')
+      : '—';
+  }
+  if (thRes.ok) {
+    const t = thRes.data;
+    const setV = (id, v) => { const n = document.getElementById(id); if (n && v != null) n.value = v; };
+    setV('th-low', t.low_perf_ratio);
+    setV('th-rec', t.recovery_perf_ratio);
+    setV('th-crit', t.critical_perf_ratio);
+    setV('th-temp', t.temp_warning_c);
+    setV('th-pers', t.persistence_samples);
+    setV('th-res', t.battery_reserve_pct);
+  }
+  document.getElementById('set-thresholds-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await SG.api('/web-api/analytics/thresholds', {
+      method: 'POST',
+      json: {
+        low_perf_ratio: Number(document.getElementById('th-low').value),
+        recovery_perf_ratio: Number(document.getElementById('th-rec').value),
+        critical_perf_ratio: Number(document.getElementById('th-crit').value),
+        temp_warning_c: Number(document.getElementById('th-temp').value),
+        persistence_samples: parseInt(document.getElementById('th-pers').value, 10),
+        battery_reserve_pct: Number(document.getElementById('th-res').value),
+      },
+    });
+    if (r.ok) SG.toast('Thresholds saved', 'healthy');
+    else SG.toast(r.data.error || 'Failed to save thresholds', 'critical');
+  });
 });

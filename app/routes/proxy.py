@@ -131,6 +131,40 @@ def analytics_predictive():
     return _forward('GET', '/api/v1/analytics/predictive', params=request.args.to_dict(flat=True))
 
 
+@proxy_bp.route('/analytics/thresholds', methods=['GET', 'POST'])
+@require_login
+@require_csrf
+def analytics_thresholds():
+    if request.method == 'POST':
+        return _forward('POST', '/api/v1/analytics/thresholds', json_body=request.get_json(silent=True) or {})
+    return _forward('GET', '/api/v1/analytics/thresholds')
+
+
+@proxy_bp.route('/analytics/cleaning-comparison')
+@require_login
+def analytics_cleaning_comparison():
+    return _forward('GET', '/api/v1/analytics/cleaning-comparison', params=request.args.to_dict(flat=True))
+
+
+@proxy_bp.route('/physics/model')
+@require_login
+def physics_model():
+    return _forward('GET', '/api/v1/physics/model')
+
+
+@proxy_bp.route('/physics/estimate', methods=['POST'])
+@require_login
+@require_csrf
+def physics_estimate():
+    return _forward('POST', '/api/v1/physics/estimate', json_body=request.get_json(silent=True) or {})
+
+
+@proxy_bp.route('/communication/mqtt-status')
+@require_login
+def mqtt_status():
+    return _forward('GET', '/api/v1/communication/mqtt-status')
+
+
 @proxy_bp.route('/alerts')
 @require_login
 def alerts_list():
@@ -155,7 +189,7 @@ def alerts_action(action):
 @proxy_bp.route('/ai/<path:subpath>')
 @require_login
 def ai_get(subpath):
-    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary', 'inferences'}
+    allowed = {'classes', 'roi-config', 'candidates', 'models', 'decisions', 'pipeline-status', 'cameras', 'dataset/summary', 'inferences', 'diagnostics', 'benchmark-cpu', 'ml-candidates'}
     if subpath not in allowed:
         return jsonify({'error': 'Not found'}), 404
     return _forward('GET', f'/api/v1/ai/{subpath}', params=request.args.to_dict(flat=True))
@@ -293,6 +327,20 @@ def sim_benchmark_detail(bench_id):
 @require_login
 def sim_benchmark_csv(bench_id):
     return _forward('GET', f'/api/v1/simulation/benchmarks/{bench_id}/export.csv')
+
+
+@proxy_bp.route('/simulation/interactive/step', methods=['POST'])
+@require_login
+@require_csrf
+def sim_interactive_step():
+    return _forward('POST', '/api/v1/simulation/interactive/step', json_body=request.get_json(silent=True) or {})
+
+
+@proxy_bp.route('/simulation/interactive/reset', methods=['POST'])
+@require_login
+@require_csrf
+def sim_interactive_reset():
+    return _forward('POST', '/api/v1/simulation/interactive/reset', json_body=request.get_json(silent=True) or {})
 
 
 @proxy_bp.route('/export.csv')
